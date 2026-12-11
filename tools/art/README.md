@@ -28,11 +28,13 @@ No generated intermediate files need to be committed for another render.
 ## Current status
 
 The render was visually inspected. The earlier SVG printer was rejected and
-removed. The current checkpoint layout includes the render, illustrated test
-slips and review icons; these page changes are a **saved draft**, not a new live
-release. The live pilot remains the previously verified `5d24783` Pages export.
+removed. Cody then explicitly asked to save this model for later refinement
+**and use it now**. The checkpoint layout uses the render, illustrated test
+slips and review icons. Publication is recorded in PR #8 separately from merging.
 
 The 16 mission/theme/checkpoint model tests, Python lint/format and JavaScript
-syntax checks pass. A complete browser pass of the final raster layout in light,
-dark and mobile remains pending. Do that before publishing the visual revision.
+syntax checks pass. The final raster layout was inspected in the real T3 browser
+at desktop 1280 x 900 and mobile 360 x 800 in light and dark modes. The image
+loaded at its native 1100-pixel size, no horizontal page overflow occurred, both
+existing test slips reflected the actual results, and partial notes downloaded.
 No participant sessions have occurred and no engagement improvement is claimed.

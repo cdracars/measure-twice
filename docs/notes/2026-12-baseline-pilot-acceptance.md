@@ -92,3 +92,30 @@ history are outside the task's clearing behavior.
 Publication must be checked separately against the pushed source, exported
 `try/` tree and live checkpoint URL. No human results can be claimed from this
 software acceptance record.
+
+## Visual revision: modeled printer
+
+After the initial pilot publication, Cody requested more engaging graphics,
+rejected the hand-drawn printer perspective, and approved the Blender render
+as a reusable starting point that should also be used now. Saved authoring
+assets and reproduction steps are in `tools/art/README.md`.
+
+The checkpoint now uses a transparent 63,760-byte WebP rendered in Blender 4.3.2
+from one shared coordinate system. Its frame, bed, motion rails, gantry, hotend,
+spool supports and controls are actual geometry under an orthographic camera.
+SVG remains for the small front-view printer diagrams and review icons.
+
+The two executed starter results became illustrated test slips; their inputs,
+expectations and candidate function are unchanged. No missing case, answer,
+score or new learner gate was added. Existing opening assets remain unchanged.
+
+Real T3 browser inspection covered the raster layout at 1280 x 900 and 360 x 800,
+light and dark. No horizontal page overflow; printer loaded at 1100 x 1100;
+mobile test slips displayed the actual Allow/Refuse results. A synthetic partial
+response still requested a real download. No fetch/XHR or response storage was
+observed. All 16 Node checks, JavaScript syntax and Blender script Ruff lint and
+format checks passed. The page is not animated, so no new motion was introduced.
+
+This visual revision has not been tested with participants. Record the deployed
+revision before beginning the round; do not combine later visual variants with
+an already-started baseline without labeling them separately.
