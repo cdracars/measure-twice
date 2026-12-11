@@ -13,12 +13,25 @@ window.addEventListener("pageshow", event => {
 });
 document.getElementById("checkpoint-code").textContent = canStart.toString();
 for (const check of starterChecks()) {
-  const row = document.createElement("tr");
-  for (const text of [`${check.actual === check.expected ? "✓" : "✗"} ${check.name}`, check.expected ? "Allow" : "Refuse", check.actual ? "Allow" : "Refuse"]) {
-    const cell = document.createElement("td");
-    cell.textContent = text;
-    row.append(cell);
-  }
+  const row = document.createElement("li");
+  row.className = `test-slip ${check.online ? "printer-online" : "printer-offline"}`;
+  const drawing = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  drawing.setAttribute("aria-hidden", "true");
+  const printer = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  printer.setAttribute("href", "#printer-sketch");
+  drawing.append(printer);
+  const details = document.createElement("div");
+  const title = document.createElement("strong");
+  title.textContent = check.name;
+  const result = document.createElement("span");
+  result.className = "test-slip-result";
+  result.textContent = `Expected: ${check.expected ? "Allow" : "Refuse"} / Actual: ${check.actual ? "Allow" : "Refuse"}`;
+  const verdict = document.createElement("span");
+  verdict.className = "test-verdict";
+  verdict.dataset.passed = String(check.actual === check.expected);
+  verdict.textContent = check.actual === check.expected ? "✓ Pass" : "✗ Fail";
+  details.append(title, result);
+  row.append(drawing, details, verdict);
   document.getElementById("checkpoint-checks").append(row);
 }
 

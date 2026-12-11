@@ -10,10 +10,24 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <script src="theme.js?v=graphics-2"></script>
   <link rel="stylesheet" href="style.css?v=graphics-2">
-  <link rel="stylesheet" href="checkpoint.css?v=pilot-1">
-  <script type="module" src="checkpoint.js?v=pilot-1"></script>
+  <link rel="stylesheet" href="checkpoint.css?v=pilot-2">
+  <script type="module" src="checkpoint.js?v=pilot-2"></script>
 </head>
 <body>
+  <svg class="drawing-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="printer-sketch" viewBox="0 0 100 90">
+        <path d="M18 75V18h64v57M26 70V26h48v44M12 75h76v9H12z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M25 43h50M47 27v14m-7 0h14v9H40zM47 50v7M29 68h42" fill="none" stroke="currentColor" stroke-width="3"/>
+        <path d="M38 68v-6h18v6" fill="var(--filament)" stroke="currentColor" stroke-width="2"/>
+        <circle cx="62" cy="10" r="8" fill="var(--filament)" stroke="currentColor" stroke-width="2"/>
+        <circle cx="62" cy="10" r="3" fill="var(--bench)"/>
+      </symbol>
+      <symbol id="review-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="review-test" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M7 15h10"/></symbol>
+      <symbol id="review-tool" viewBox="0 0 24 24"><path d="m14 7 3 3 4-4a6 6 0 0 1-8 8l-7 7-3-3 7-7a6 6 0 0 1 8-8Z"/></symbol>
+    </defs>
+  </svg>
   <a class="skip" href="#checkpoint">Skip to the checkpoint</a>
   <header class="site-header">
     <div class="brand">Measure Twice</div>
@@ -21,31 +35,38 @@
     <label for="theme-select"><span class="theme-label">Theme</span><select id="theme-select" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
   </header>
   <main class="checkpoint-page" id="checkpoint">
-    <p class="location">Use after the opening mission, before course setup</p>
-    <h1>A second pair of eyes.</h1>
-    <p class="lede">A teammate proposes this printer check. Its two tests pass. Would you accept the change?</p>
-    <p>Work independently for this checkpoint, without an assistant or hints. Use code, pseudocode or plain language. Saying “I'm unsure” is useful too; this is a pilot, not a grade.</p>
+    <div class="review-intro">
+      <div class="review-intro-copy">
+        <p class="location">Back at the Jig workshop</p>
+        <h1>A second<br>pair of eyes.</h1>
+        <p class="lede">A teammate proposes this printer check. Its two tests pass. Would you accept the change?</p>
+        <p class="checkpoint-context">Independent checkpoint · after the opening mission</p>
+      </div>
+      <figure class="printer-portrait">
+        <img src="assets/checkpoint-printer-v1.webp" width="1100" height="1100" alt="A 3D-rendered desktop printer with a rigid metal frame, guide rails, build plate and top-mounted filament spool.">
+        <figcaption>Jig / Printer bench</figcaption>
+      </figure>
+    </div>
+    <p class="independent-note">Work independently, without an assistant or hints. Code, pseudocode or plain language is fine. “I'm unsure” is useful too.</p>
     <div class="checkpoint-layout">
       <section class="task-sheet" aria-labelledby="requirement-title">
-        <h2 id="requirement-title">The requirement</h2>
+        <h2 id="requirement-title"><svg class="section-drawing" aria-hidden="true"><use href="#printer-sketch"/></svg>The job brief</h2>
         <p>A printer may start a new job only when it is <strong>online and not already busy</strong>. Otherwise, refuse the job.</p>
         <h2>Proposed JavaScript</h2>
         <p><code>online</code> and <code>busy</code> are booleans. The function returns <code>true</code> to allow the job or <code>false</code> to refuse it.</p>
         <pre tabindex="0" aria-label="Code being reviewed"><code id="checkpoint-code"></code></pre>
         <h2>The existing tests</h2>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Existing test results">
-          <table><thead><tr><th scope="col">Case</th><th scope="col">Expected</th><th scope="col">Actual</th></tr></thead><tbody id="checkpoint-checks"></tbody></table>
-        </div>
+        <ul class="test-slips" id="checkpoint-checks" aria-label="Existing test results"></ul>
         <p class="small">These results come from the displayed function. There are no additional checks or patch choices on this page.</p>
       </section>
       <section class="response-sheet" aria-labelledby="response-title">
         <h2 id="response-title">Your review</h2>
         <form id="checkpoint-form" autocomplete="off">
-          <label for="coverage">What do the current tests tell you, and what might they miss?</label>
+          <label for="coverage"><span class="review-prompt"><svg aria-hidden="true"><use href="#review-eye"/></svg><span>01 / Look closer</span></span>What do the current tests tell you, and what might they miss?</label>
           <textarea id="coverage" name="coverage" rows="4" maxlength="5000"></textarea>
-          <label for="testCase">Write a test you would add. Include its inputs, expected decision and what it protects.</label>
+          <label for="testCase"><span class="review-prompt"><svg aria-hidden="true"><use href="#review-test"/></svg><span>02 / Try a case</span></span>Write a test you would add. Include its inputs, expected decision and what it protects.</label>
           <textarea id="testCase" name="testCase" rows="5" maxlength="5000"></textarea>
-          <label for="repair">Would you accept or change the code? Explain your decision or proposed change.</label>
+          <label for="repair"><span class="review-prompt"><svg aria-hidden="true"><use href="#review-tool"/></svg><span>03 / Make the call</span></span>Would you accept or change the code? Explain your decision or proposed change.</label>
           <textarea id="repair" name="repair" rows="4" maxlength="5000"></textarea>
           <p class="small" id="privacy-note">Your responses stay on this page. Nothing is sent or stored by this task. Download a copy if you choose to share it with your facilitator. Refreshing or leaving clears the page; don't include names or private code.</p>
           <button type="submit" aria-describedby="privacy-note">Download my notes</button>
