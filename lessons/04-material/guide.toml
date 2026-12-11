@@ -46,6 +46,7 @@ README lists each material's density (g/cm³) and temperature range (min °C,
 max °C).
 """
 tests = ["densit", "nozzle range"]
+exclude = ["verdict"]
 learned = "attaching data tables to a closed type with exhaustive branching"
 hints = [
     "Use a multi-way match or switch over the four Material cases so every material maps to one density and one (min, max) pair — with no catch-all fallback if your language checks exhaustiveness.",
@@ -60,6 +61,7 @@ Make the needs_enclosure (needsEnclosure) tests pass. Compare how much simpler
 this check is once unknown material names are already ruled out by the type.
 """
 tests = ["needs an enclosure"]
+exclude = ["verdict"]
 learned = "simplifying checks when the type already rules out unknown inputs"
 hints = [
     "Look at the two enclosure tests: ABS returns true, and a loop over every other Material case checks that each one returns false.",
@@ -70,26 +72,25 @@ hints = [
 [[exercise]]
 title = "Test first: boundary tests for nozzle_verdict"
 kind = "tests-first"
+learner_tests = true
 task = """
 nozzle_verdict (nozzleVerdict) starts with one middle-of-the-range PLA test.
 Before writing its code, add at least four more separate test functions (five
 or more in total) checking temperature boundaries — at min, one degree below
 min, at max, and one degree above max — across at least two materials. Name
-each test after the material and verdict (for example "PLA at its minimum is
-OK"), avoiding the phrases "nozzle range" and "needs an enclosure" so the guide
-groups it here.
+each new test after the material and expected result, including "verdict" in
+its name (for example "PLA minimum verdict is OK"), so the guide groups it here.
 
 The guide counts matching tests and checks for an intended failing run first;
 it cannot verify that your temperatures sit on real edges, so pick your
 boundary numbers deliberately. Watch them fail, then implement nozzle_verdict.
 """
-tests = "all"
-exclude = ["densit", "nozzle range", "needs an enclosure"]
+tests = ["verdict", "in the middle of its range"]
 min_tests = 5
 learned = "porting boundary tests to closed types without needing an unknown-input case"
 hints = [
     "Use lesson 02's edge pattern on typed values: for PLA (190–220), check 189 (too cold), 190 (OK), 220 (OK), and 221 (too hot), then add boundary checks for a second material like PETG (220–250) or ABS (230–260).",
-    { php = "Add separate test('PLA at its minimum is OK', fn () => assert_same(Verdict::Ok, nozzle_verdict(Material::PLA, 190))); tests using Verdict::TooCold, Verdict::Ok, and Verdict::TooHot.", python = "Add separate def test_...(self): methods in NozzleVerdictTest using self.assertIs(Verdict.TOO_COLD, ...), Verdict.OK, and Verdict.TOO_HOT.", ts = "Add separate test(\"...\", () => { ... }) blocks in describe(\"nozzleVerdict\", ...) checking \"too cold\", \"ok\", and \"too hot\".", rust = "Add separate #[test] fn ...() functions in rust/tests/material.rs checking Verdict::TooCold, Verdict::Ok, and Verdict::TooHot with assert_eq!.", default = "Write at least four separate boundary test functions comparing nozzle_verdict against your language's three Verdict values." },
+    { php = "Add separate test('PLA minimum verdict is OK', fn () => assert_same(Verdict::Ok, nozzle_verdict(Material::PLA, 190))); tests using Verdict::TooCold, Verdict::Ok, and Verdict::TooHot. Include 'verdict' in each name.", python = "Add separate def test_..._verdict_...(self): methods in NozzleVerdictTest using self.assertIs(Verdict.TOO_COLD, ...), Verdict.OK, and Verdict.TOO_HOT.", ts = "Add separate test(\"... verdict ...\", () => { ... }) blocks in describe(\"nozzleVerdict\", ...) checking \"too cold\", \"ok\", and \"too hot\".", rust = "Add separate #[test] fn ..._verdict_...() functions in rust/tests/material.rs checking Verdict::TooCold, Verdict::Ok, and Verdict::TooHot with assert_eq!.", default = "Write at least four separate boundary test functions, each named with 'verdict', comparing nozzle_verdict against your language's three Verdict values." },
     "Once your new boundary tests fail on the stub, unpack (min, max) from the nozzle_range (nozzleRange) method you already wrote, then compare nozzle_c against min and max to return the right Verdict.",
 ]
 

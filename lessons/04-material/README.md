@@ -73,8 +73,8 @@ separate test functions (at least four new boundary tests, so there are five or
 more `nozzle_verdict` tests in total), before writing `nozzle_verdict`'s code.
 You did this thinking in lesson 02: where are the boundaries? Cover them (`min`,
 `min - 1`, `max`, `max + 1`) across at least two materials. Name each test
-after the material and verdict (avoiding the phrases `"nozzle range"` and
-`"needs an enclosure"` so the guide selects it with `nozzle_verdict`).
+after the material and expected result, including `"verdict"` in each new
+name (for example `"PLA minimum verdict is OK"`), so the guide selects it.
 
 Save and watch your new boundary tests fail on the stub first: seeing that
 intended failure checks that they reach `nozzle_verdict`. (The guide counts

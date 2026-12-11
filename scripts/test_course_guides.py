@@ -6,6 +6,23 @@ import guide
 
 
 class LessonSelectionTest(unittest.TestCase):
+    def test_boundary_verdict_names_do_not_disappear_or_leak_into_range_checks(self):
+        exercises = guide.load_exercises(guide.ROOT)
+        ranges, enclosure, verdict = [e for e in exercises if e.lesson == "04-material"][1:4]
+        results = [
+            guide.TestResult("test_pla_in_the_middle_of_its_range_is_ok", True),
+            guide.TestResult("test_pla_nozzle_range_minimum_verdict_is_ok", True),
+            guide.TestResult("test_pla_nozzle_range_below_minimum_verdict_is_too_cold", False),
+            guide.TestResult("test_petg_upper_edge_verdict_is_ok", True),
+            guide.TestResult("test_abs_above_range_verdict_is_too_hot", True),
+        ]
+        selected = guide.evaluate(verdict, results)
+        self.assertEqual(set(results), set(selected.selected))
+        self.assertTrue(selected.enough)
+        self.assertFalse(selected.passed)
+        self.assertFalse(guide.evaluate(ranges, results).selected)
+        self.assertFalse(guide.evaluate(enclosure, results).selected)
+
     def test_material_acceptance_and_rejection_tests_stay_in_the_material_step(self):
         exercises = guide.load_exercises(guide.ROOT)
         weight, consume, material = [e for e in exercises if e.lesson == "05-bad-input"][1:4]
