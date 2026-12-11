@@ -1,0 +1,15 @@
+.checkpoint-page { max-width: 1100px; padding-top: 2rem; }
+.checkpoint-page h1 { font-size: clamp(2rem, 4vw, 3.3rem); margin: .6rem 0 1rem; }
+.checkpoint-page > p { max-width: 75ch; }
+.checkpoint-page .lede { font-size: 1.15rem; }
+.checkpoint-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; margin: 2rem 0; align-items: start; }
+.task-sheet { padding: 1.4rem; background: var(--bench); border-top: 3px solid var(--ink); }
+.checkpoint-layout h2 { font-size: 1.3rem; margin: 1.5rem 0 .8rem; }
+.checkpoint-layout h2:first-child { margin-top: 0; }
+.response-sheet label { display: block; font-weight: 600; font-size: .95rem; }
+textarea { display: block; width: 100%; min-height: 7rem; margin: .6rem 0 1.4rem; resize: vertical; padding: .75rem; border: 1px solid var(--field-line); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; }
+.checkpoint-layout pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .checkpoint-layout { grid-template-columns: 1fr; gap: 1.5rem; }
+  .checkpoint-page { padding-top: 1rem; }
+}
