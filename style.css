@@ -27,6 +27,7 @@ h1 { grid-row: span 2; font-size: clamp(2.6rem, 5vw, 4.5rem); letter-spacing: -.
 .bench { background: var(--bench); padding: 1.5rem 2rem 2rem; border-radius: 0 0 8px 8px; }
 .bench-heading, .code-heading, .suite-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .7rem; }
 .bench h2 { font: 700 1rem/1.4 system-ui, sans-serif; margin: 0; }
+.code-heading { margin-top: 1.3rem; }
 .bench-heading > span, .code-heading > span, .suite-heading > span { color: var(--muted); font-size: .8rem; }
 .scene { display: grid; grid-template-columns: minmax(100px, 1fr) 1fr; position: relative; align-items: center; gap: 1rem; padding: 1rem 0 0; }
 .spool { width: 100%; max-width: 230px; overflow: visible; }
