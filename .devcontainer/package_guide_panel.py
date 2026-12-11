@@ -81,7 +81,7 @@ def render_content_types(files: list[tuple[str, Path]]) -> str:
             guessed, _ = mimetypes.guess_type(f"x{ext}")
             types[ext] = MIME_TYPES.get(ext, guessed or "application/octet-stream")
     rows = "\n".join(
-        f"  <Default Extension={quoteattr(ext)} ContentType={quoteattr(ct)} />"
+        f"  <Default Extension={quoteattr(ext.lstrip('.'))} ContentType={quoteattr(ct)} />"
         for ext, ct in sorted(types.items())
     )
     return (

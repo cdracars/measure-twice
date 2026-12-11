@@ -43,17 +43,16 @@ resolve_vscode_cli() {
     return 1
   fi
 
-  local cmd_path sibling
+  local cmd_path
   if cmd_path="$(command -v code 2>/dev/null)" && [ -x "$cmd_path" ]; then
     case "$cmd_path" in
       */remote-cli/*)
         if [ -n "${VSCODE_IPC_HOOK_CLI:-}" ] && [ -S "$VSCODE_IPC_HOOK_CLI" ]; then
           printf '%s\n' "$cmd_path"; return 0
         fi
-        sibling="$(dirname "$(dirname "$cmd_path")")/code-server"
-        if [ -x "$sibling" ]; then
-          printf '%s\n' "$sibling"; return 0
-        fi
+        # A standalone server may default to a different extension store from
+        # the attached editor. Retry in its integrated terminal instead.
+        return 1
         ;;
       *)
         printf '%s\n' "$cmd_path"; return 0
@@ -61,34 +60,6 @@ resolve_vscode_cli() {
     esac
   fi
 
-  local prev_nullglob root path
-  prev_nullglob="$(shopt -p nullglob || true)"
-  shopt -s nullglob
-  local -a roots=()
-  if [ -n "${MEASURE_TWICE_VSCODE_SERVER_DIRS+x}" ]; then
-    local IFS=":"
-    for root in $MEASURE_TWICE_VSCODE_SERVER_DIRS; do [ -n "$root" ] && roots+=("$root"); done
-  else
-    roots=(
-      "$HOME/.vscode-remote/bin"
-      "$HOME/.vscode-remote/cli/servers"
-      "$HOME/.vscode-server/bin"
-      "$HOME/.vscode-server/cli/servers"
-      "/vscode/vscode-server/bin"
-      "/vscode/bin"
-    )
-  fi
-  for root in "${roots[@]}"; do
-    [ -d "$root" ] || continue
-    for path in "$root"/*/bin/code-server "$root"/*/server/bin/code-server "$root"/*/*/bin/code-server; do
-      if [ -x "$path" ]; then
-        eval "$prev_nullglob"
-        printf '%s\n' "$path"
-        return 0
-      fi
-    done
-  done
-  eval "$prev_nullglob"
   return 1
 }
 

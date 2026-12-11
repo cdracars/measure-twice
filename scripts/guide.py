@@ -1347,8 +1347,11 @@ def main(argv: list[str]) -> int:
         if command != "doctor":
             return 1
         # Doctor remains usable even when saved progress cannot select languages.
-        for problem in doctor(list(LANGUAGES)):
-            print(problem, file=sys.stderr)
+        tool_problems = doctor(list(LANGUAGES))
+        for problem in tool_problems:
+            print(f"[toolchain.check / startup] {problem}", file=sys.stderr)
+        if not tool_problems:
+            print("Toolchains are available; repair saved progress before continuing.")
         return 1
     if command == "doctor":
         languages = progress.languages or list(LANGUAGES)

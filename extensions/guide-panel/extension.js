@@ -297,12 +297,16 @@ class GuidePanel {
 // its own screen brief. With `languages`, it first saves them
 // (./scripts/guide start). Returns whether it sent the command.
 async function startGuide(root, languages, { reveal = false } = {}) {
-  if (!languages && !languagesChosen(root)) {
+  const state = readState(path.join(root, ".guide-state.json"));
+  // Existing progress belongs to Python to validate, even if it isn't readable
+  // here. A retry must also reach Python after bad progress was moved aside;
+  // the guide can ask for languages in its revealed terminal in that case.
+  const savedProgress = fs.existsSync(path.join(root, ".guide-progress.json"));
+  if (!languages && !languagesChosen(root) && !savedProgress && state?.status !== "problems") {
     // Nothing to start yet: the panel shows the language picker.
     vscode.commands.executeCommand("workbench.view.extension.measureTwice");
     return false;
   }
-  const state = readState(path.join(root, ".guide-state.json"));
   const running = await findGuideTerminal(state);
   if (running) {
     if (!languages) running.show();

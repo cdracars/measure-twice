@@ -328,6 +328,55 @@ test("state left by a guide that died shows as stopped, and opening the course r
   assert.match(view.html(), /Starting the guide/);
 });
 
+test("corrupt progress reaches Python on open, and Try again still runs after it is moved aside", async () => {
+  const root = course();
+  const progressFile = path.join(root, ".guide-progress.json");
+  fs.writeFileSync(progressFile, "{broken");
+  const fake = fakeVscode(root);
+  activate(fake);
+  const view = show(fake);
+  await settle();
+  assert.equal(fake.created.length, 1);
+  const terminal = fake.created[0];
+  assert.deepEqual(terminal.sent, ["./scripts/guide"]);
+  const problem = {
+    version: 1, status: "problems", problems: ["Back up and repair your progress."],
+    error: { code: "progress.load", stage: "startup" },
+  };
+  writeState(root, problem);
+  refresh(fake);
+  assert.match(view.html(), /progress\.load/);
+  assert.equal(fs.readFileSync(progressFile, "utf8"), "{broken");
+
+  fs.renameSync(progressFile, `${progressFile}.backup`);
+  await view.click("start");
+  assert.equal(terminal.sent.length, 2);
+  assert.equal(terminal.sent[1], `cd '${root}' && ./scripts/guide`);
+  writeState(root, { version: 1, status: "setup", pids: [process.pid] });
+  refresh(fake);
+  assert.match(view.html(), /guide is asking which languages/);
+  writeJson(root, ".guide-progress.json", { languages: ["rust"] });
+  writeState(root, readyStep(process.pid));
+  refresh(fake);
+  assert.match(view.html(), /Step 1 of 5/);
+  assert.equal(fs.readFileSync(`${progressFile}.backup`, "utf8"), "{broken");
+});
+
+test("a Python bootstrap problem before language selection can be retried", async () => {
+  const root = course({ state: {
+    version: 1, status: "problems", problems: ["Install Python first."],
+    error: { code: "runtime.python", stage: "bootstrap" },
+  } });
+  const fake = fakeVscode(root);
+  activate(fake);
+  const view = show(fake);
+  await settle();
+  assert.match(view.html(), /runtime\.python/);
+  await view.click("start");
+  assert.equal(fake.created.length, 1);
+  assert.deepEqual(fake.created[0].sent, ["./scripts/guide"]);
+});
+
 test("the picker's Start runs the guide in the background; Show terminal and Full output bring it forward", async () => {
   const root = course();
   const fake = fakeVscode(root);

@@ -179,7 +179,7 @@ function render(state, { trusted = true, needsLanguages = false, starting = fals
     return (
       `<h2>Welcome to Measure Twice</h2>` +
       `<p>The guide is asking which languages you'll work in. Answer in its ` +
-      `terminal: list your strongest first, for example <code>php python ts rust</code>, ` +
+      `terminal. Start with the language you know best, for example <code>python</code>, ` +
       `then press Enter.</p>` +
       button("Go to the guide's terminal", "terminal")
     );

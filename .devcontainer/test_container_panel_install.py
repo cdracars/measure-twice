@@ -121,10 +121,10 @@ class PackageGuidePanelTest(unittest.TestCase):
                     el.attrib["Extension"]: el.attrib["ContentType"]
                     for el in ct_root.findall(f"{ct_ns}Default")
                 }
-                self.assertEqual(mapped[".vsixmanifest"], "text/xml")
-                self.assertEqual(mapped[".json"], "application/json")
-                self.assertEqual(mapped[".js"], "application/javascript")
-                self.assertEqual(mapped[".svg"], "image/svg+xml")
+                self.assertEqual(mapped["vsixmanifest"], "text/xml")
+                self.assertEqual(mapped["json"], "application/json")
+                self.assertEqual(mapped["js"], "application/javascript")
+                self.assertEqual(mapped["svg"], "image/svg+xml")
 
                 vm_root = ET.fromstring(archive.read("extension.vsixmanifest"))
                 vm_ns = "{http://schemas.microsoft.com/developer/vsx-schema/2011}"
@@ -208,7 +208,6 @@ class InstallGuidePanelMockCliTest(unittest.TestCase):
             "XDG_STATE_HOME": str(home / ".local" / "state"),
             "PATH": f"{Path(sys.executable).parent}:/usr/bin:/bin",
             "MEASURE_TWICE_REPO_ROOT": str(repo),
-            "MEASURE_TWICE_VSCODE_SERVER_DIRS": str(root / "empty-server-dirs"),
             "MOCK_VSCODE_STATE_DIR": str(state),
             "MOCK_VSCODE_MODE": mode,
         }
@@ -279,18 +278,19 @@ class InstallGuidePanelMockCliTest(unittest.TestCase):
             self.assertIn("Retry: bash .devcontainer/install-guide-panel.sh", result.stderr)
             self.assertNotIn("OK stage=verify", result.stdout)
 
-    def test_remote_cli_without_ipc_uses_sibling_code_server(self) -> None:
+    def test_remote_cli_without_ipc_does_not_install_into_a_guessed_extension_store(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             repo, env, _ = self._setup(root)
             server_bin = root / "vscode-server" / "bin" / "abc123" / "bin"
             write_executable(server_bin / "remote-cli" / "code", "#!/usr/bin/env bash\nexit 99\n")
-            sibling = write_executable(server_bin / "code-server", MOCK_VSCODE_CLI)
+            write_executable(server_bin / "code-server", MOCK_VSCODE_CLI)
             env["PATH"] = f"{server_bin / 'remote-cli'}:{env['PATH']}"
 
             result = self._run(repo, env)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn(str(sibling), result.stdout)
+            self.assertEqual(result.returncode, 20, result.stderr)
+            self.assertIn("MT_PANEL_CLI_UNAVAILABLE", result.stderr)
+            self.assertFalse((root / "mock-state" / "calls.log").exists())
 
     def test_install_failure_and_retry_recovery(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
