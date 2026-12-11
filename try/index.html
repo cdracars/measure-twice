@@ -27,6 +27,9 @@
     <div class="workbench">
       <aside class="bench" aria-label="Workshop and code under review">
         <div class="bench-heading"><h2>The workshop</h2><span id="scene-label">Before the job</span></div>
+        <div class="code-heading"><h2>Code under review</h2><span>JavaScript</span></div>
+        <pre tabindex="0" aria-label="The actual JavaScript condition executed by the mission"><code id="code"></code></pre>
+        <p class="code-note">If <code>canStart</code> returns true, Jig starts the job and subtracts the required grams.</p>
         <div class="scene">
           <svg class="spool" viewBox="0 0 220 190" role="img" aria-labelledby="spool-title">
             <title id="spool-title">A spool with 100 grams of filament remaining</title>
@@ -46,9 +49,6 @@
           <p>Accept a job when there is enough filament, including an exact fit. Refusing a job must leave the stock unchanged.</p>
           <p>This small model uses whole grams: stock 0–1000 g, job 1–1000 g.</p>
         </details>
-        <div class="code-heading"><h2>Code under review</h2><span>JavaScript</span></div>
-        <pre tabindex="0" aria-label="The actual JavaScript condition executed by the mission"><code id="code"></code></pre>
-        <p class="code-note">If <code>canStart</code> returns true, Jig starts the job and subtracts the required grams.</p>
         <div class="suite-heading"><h2>Test bench</h2><span id="suite-count"></span></div>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Test results">
           <table><thead><tr><th scope="col">Case</th><th scope="col">Expected</th><th scope="col">Actual</th></tr></thead><tbody id="checks"></tbody></table>

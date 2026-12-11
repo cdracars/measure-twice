@@ -60,15 +60,16 @@ same workspace to keep your code, hints and guide position.
 
 ### Try an opening mission first
 
-The new [`try/`](try/) pilot is a short, interactive code review: a green test
+[Try the opening mission](https://cdracars.github.io/measure-twice/), a short,
+interactive code review: a green test
 suite lets an oversized job start. Predict the result, supply a missing case,
 choose a repair, and see what happens to the spool. It needs no account or
 language installation when served as a static page. It uses JavaScript and
 finite patch choices; the full course below is where you write your own code.
 
 For a local preview, run `python -m http.server 8000 --bind 127.0.0.1` from this repository and
-open `http://localhost:8000/try/`. Stop the server with Ctrl+C. Public hosting
-has not been enabled; the GitHub file view does not run the mission.
+open `http://localhost:8000/try/`. Stop the server with Ctrl+C. The GitHub file
+view does not run the mission; use the hosted link above.
 
 ### The quick way: nothing to install
 
