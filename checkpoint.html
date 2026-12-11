@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An independent reasoning checkpoint for the Measure Twice learner pilot.">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>A second pair of eyes · Measure Twice checkpoint</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <script src="theme.js?v=graphics-2"></script>
+  <link rel="stylesheet" href="style.css?v=graphics-2">
+  <link rel="stylesheet" href="checkpoint.css?v=pilot-1">
+  <script type="module" src="checkpoint.js?v=pilot-1"></script>
+</head>
+<body>
+  <a class="skip" href="#checkpoint">Skip to the checkpoint</a>
+  <header class="site-header">
+    <div class="brand">Measure Twice</div>
+    <span>Learner pilot / independent checkpoint</span>
+    <label for="theme-select"><span class="theme-label">Theme</span><select id="theme-select" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  </header>
+  <main class="checkpoint-page" id="checkpoint">
+    <p class="location">Use after the opening mission, before course setup</p>
+    <h1>A second pair of eyes.</h1>
+    <p class="lede">A teammate proposes this printer check. Its two tests pass. Would you accept the change?</p>
+    <p>Work independently for this checkpoint, without an assistant or hints. Use code, pseudocode or plain language. Saying “I'm unsure” is useful too; this is a pilot, not a grade.</p>
+    <div class="checkpoint-layout">
+      <section class="task-sheet" aria-labelledby="requirement-title">
+        <h2 id="requirement-title">The requirement</h2>
+        <p>A printer may start a new job only when it is <strong>online and not already busy</strong>. Otherwise, refuse the job.</p>
+        <h2>Proposed JavaScript</h2>
+        <p><code>online</code> and <code>busy</code> are booleans. The function returns <code>true</code> to allow the job or <code>false</code> to refuse it.</p>
+        <pre tabindex="0" aria-label="Code being reviewed"><code id="checkpoint-code"></code></pre>
+        <h2>The existing tests</h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Existing test results">
+          <table><thead><tr><th scope="col">Case</th><th scope="col">Expected</th><th scope="col">Actual</th></tr></thead><tbody id="checkpoint-checks"></tbody></table>
+        </div>
+        <p class="small">These results come from the displayed function. There are no additional checks or patch choices on this page.</p>
+      </section>
+      <section class="response-sheet" aria-labelledby="response-title">
+        <h2 id="response-title">Your review</h2>
+        <form id="checkpoint-form" autocomplete="off">
+          <label for="coverage">What do the current tests tell you, and what might they miss?</label>
+          <textarea id="coverage" name="coverage" rows="4" maxlength="5000"></textarea>
+          <label for="testCase">Write a test you would add. Include its inputs, expected decision and what it protects.</label>
+          <textarea id="testCase" name="testCase" rows="5" maxlength="5000"></textarea>
+          <label for="repair">Would you accept or change the code? Explain your decision or proposed change.</label>
+          <textarea id="repair" name="repair" rows="4" maxlength="5000"></textarea>
+          <p class="small" id="privacy-note">Your responses stay on this page. Nothing is sent or stored by this task. Download a copy if you choose to share it with your facilitator. Refreshing or leaving clears the page; don't include names or private code.</p>
+          <button type="submit" aria-describedby="privacy-note">Download my notes</button>
+          <p class="small">Partial notes are welcome. Blank boxes stay blank in the download.</p>
+        </form>
+        <p id="checkpoint-status" class="feedback" role="status"></p>
+        <p class="small">This page does not score your answers. Discuss your reasoning with the facilitator before looking up an answer.</p>
+        <noscript><p>JavaScript is needed to show the code, calculate the two existing checks and download notes. Ask your facilitator for the text task card instead.</p></noscript>
+      </section>
+    </div>
+    <footer><p>One unfamiliar case after a guided mission. No timer, score, account or analytics. Only the existing color-theme preference may be stored.</p></footer>
+  </main>
+</body>
+</html>
