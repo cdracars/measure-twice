@@ -1,0 +1,113 @@
+# Guided steps for ./scripts/guide. Test phrases are matched against test
+# names in every language, ignoring case, underscores and a test_ prefix.
+# A hint is either one text, or a table with a text per language and a default.
+
+title = "Material"
+purpose = "Replaces raw material and verdict strings with closed types in a standalone module for Jig's domain checks."
+intro = """
+In lessons 02 and 03, materials and verdicts were plain strings. Any typo like
+"pla" or "too_cold" could slip past until runtime, and every function had to
+carry an "unknown material" branch.
+
+Here you replace those loose strings with closed Material and Verdict types so
+invalid choices cannot be constructed inside Jig's domain logic. Then you'll
+write boundary tests for nozzle_verdict first, watch them fail on the stub, and
+implement the typed verdict check.
+"""
+
+[files]
+php = { edit = "php/material.php", tests = "php/test.php" }
+python = { edit = "python/material.py", tests = "python/test_material.py" }
+ts = { edit = "ts/material.ts", tests = "ts/material.test.ts" }
+rust = { edit = "rust/src/lib.rs", tests = "rust/tests/material.rs" }
+
+[[exercise]]
+title = "Read the closed types and starter tests"
+kind = "read"
+task = """
+Before writing code, inspect how Material and Verdict restrict values to a
+fixed set in your chosen language, and see what disappears from the tests as a
+result.
+"""
+tests = "all"
+learned = "reading closed enum and union definitions before writing domain logic"
+checklist = [
+    "Read \"The problem\" and \"What you write\" in the lesson README (plus \"Why TypeScript looks different\" if you chose TypeScript)",
+    "Open the stub file and inspect the four Material values and three Verdict values already declared there",
+    "Predict why Verdict needs no \"unknown material\" case once nozzle_verdict takes a Material instead of any string",
+    "Open the tests file: notice how the loop tests check every material, and find the single starter example for nozzle_verdict at the bottom",
+]
+
+[[exercise]]
+title = "Density and nozzle range"
+task = """
+Make the density and nozzle-range tests pass for all four materials. The lesson
+README lists each material's density (g/cm³) and temperature range (min °C,
+max °C).
+"""
+tests = ["densit", "nozzle range"]
+learned = "attaching data tables to a closed type with exhaustive branching"
+hints = [
+    "Use a multi-way match or switch over the four Material cases so every material maps to one density and one (min, max) pair — with no catch-all fallback if your language checks exhaustiveness.",
+    { php = "Inside Material, match ($this) { self::PLA => 1.24, ... } works for density(), and match ($this) { self::PLA => [190, 220], ... } works for nozzleRange() with no default arm needed.", python = "Inside Material, match self: with case Material.PLA: ... (or a dict keyed by Material) can return the float in density() and a (min, max) tuple in nozzle_range().", ts = "In density(material) and nozzleRange(material), switch (material) over \"PLA\", \"PETG\", \"ABS\", and \"TPU\" (or index a Record<Material, ...>) so TypeScript verifies every case is covered.", rust = "In self.density() and self.nozzle_range(), match self over Material::Pla, Material::Petg, Material::Abs, and Material::Tpu with no _ wildcard — the compiler will verify you covered all four.", default = "Match over all four Material values to return each density and (min, max) temperature pair." },
+    "Check the exact numbers against the README table: densities are PLA 1.24, PETG 1.27, ABS 1.04, TPU 1.21; ranges are PLA (190, 220), PETG (220, 250), ABS (230, 260), TPU (210, 230).",
+]
+
+[[exercise]]
+title = "Enclosure on a closed set"
+task = """
+Make the needs_enclosure (needsEnclosure) tests pass. Compare how much simpler
+this check is once unknown material names are already ruled out by the type.
+"""
+tests = ["needs an enclosure"]
+learned = "simplifying checks when the type already rules out unknown inputs"
+hints = [
+    "Look at the two enclosure tests: ABS returns true, and a loop over every other Material case checks that each one returns false.",
+    { php = "Inside Material::needsEnclosure(), compare $this === self::ABS.", python = "Inside Material.needs_enclosure(self), compare self is Material.ABS.", ts = "In needsEnclosure(material), compare material === \"ABS\".", rust = "In Material::needs_enclosure(self), compare self == Material::Abs (or matches!(self, Material::Abs)).", default = "Return whether the Material value is ABS." },
+    "Because the input is already a Material, you don't need any string validation or unknown-material fallback.",
+]
+
+[[exercise]]
+title = "Test first: boundary tests for nozzle_verdict"
+kind = "tests-first"
+task = """
+nozzle_verdict (nozzleVerdict) starts with one middle-of-the-range PLA test.
+Before writing its code, add at least four more separate test functions (five
+or more in total) checking temperature boundaries — at min, one degree below
+min, at max, and one degree above max — across at least two materials. Name
+each test after the material and verdict (for example "PLA at its minimum is
+OK"), avoiding the phrases "nozzle range" and "needs an enclosure" so the guide
+groups it here.
+
+The guide counts matching tests and checks for an intended failing run first;
+it cannot verify that your temperatures sit on real edges, so pick your
+boundary numbers deliberately. Watch them fail, then implement nozzle_verdict.
+"""
+tests = "all"
+exclude = ["densit", "nozzle range", "needs an enclosure"]
+min_tests = 5
+learned = "porting boundary tests to closed types without needing an unknown-input case"
+hints = [
+    "Use lesson 02's edge pattern on typed values: for PLA (190–220), check 189 (too cold), 190 (OK), 220 (OK), and 221 (too hot), then add boundary checks for a second material like PETG (220–250) or ABS (230–260).",
+    { php = "Add separate test('PLA at its minimum is OK', fn () => assert_same(Verdict::Ok, nozzle_verdict(Material::PLA, 190))); tests using Verdict::TooCold, Verdict::Ok, and Verdict::TooHot.", python = "Add separate def test_...(self): methods in NozzleVerdictTest using self.assertIs(Verdict.TOO_COLD, ...), Verdict.OK, and Verdict.TOO_HOT.", ts = "Add separate test(\"...\", () => { ... }) blocks in describe(\"nozzleVerdict\", ...) checking \"too cold\", \"ok\", and \"too hot\".", rust = "Add separate #[test] fn ...() functions in rust/tests/material.rs checking Verdict::TooCold, Verdict::Ok, and Verdict::TooHot with assert_eq!.", default = "Write at least four separate boundary test functions comparing nozzle_verdict against your language's three Verdict values." },
+    "Once your new boundary tests fail on the stub, unpack (min, max) from the nozzle_range (nozzleRange) method you already wrote, then compare nozzle_c against min and max to return the right Verdict.",
+]
+
+[[exercise]]
+title = "Refactor"
+kind = "confirm"
+task = """
+Every test passes. Make sure nozzle_verdict reuses nozzle_range rather than
+keeping a second copy of the temperature table, and re-run the tests after any
+cleanup.
+
+Confirming this step is a good place to pause, or continue to lesson 05 to
+parse untrusted text into these closed types at Jig's outer edge.
+"""
+tests = "all"
+learned = "keeping a single source of truth for each material's range"
+checklist = [
+    "nozzle_verdict reads (min, max) from nozzle_range (nozzleRange) instead of repeating the temperature table",
+    "No method or function carries leftover \"unknown material\" branches",
+    "Every test still passes (in TypeScript, run npm run typecheck if you installed Node packages with npm ci)",
+]

@@ -57,13 +57,20 @@ as `"ok"`.
 `nozzle_verdict` comes with tests, as in lesson 01. `needs_enclosure` comes
 with **one** example test. Before you write any of its code:
 
-1. Write the rest of its tests. Ask: what inputs could the code get wrong?
-   Cover every material in the table, plus one that isn't in it.
-2. Run them and watch them fail.
+1. Write the rest of its tests as separate test functions (put `"enclosure"`
+   in each test's name so the guide selects it). Ask: what inputs could the
+   code get wrong? Cover every material in the table (`PLA`, `PETG`, `TPU`,
+   alongside the given `ABS` test), plus one that isn't in it (five
+   `enclosure` tests in total).
+2. Run them and watch them fail on the unfinished stub.
 3. Then write the code.
 
-If your tests all pass before you've written the code, they aren't testing
-anything. That's the reason for watching them fail first.
+Watching a new test fail for the intended reason checks that your test
+actually reaches the unfinished behaviour. (Later, once code exists, a new
+test can legitimately pass right away if existing logic already covers that
+case — what matters is checking *why* it failed or passed.) Note that the
+guide can only count matching test names and observe a failing run; making
+each test cover a distinct case is up to you.
 
 ## Boundary values
 
@@ -76,8 +83,10 @@ When you write your own tests from now on, ask where the boundaries are.
 
 ## How to work through it
 
-Start with the language you know best, then do the ones you're learning, with
-your weakest last.
+Start with **one language — the one you know best**. Completing the lesson in
+one language is a full pass; repeating it in other languages (strongest first)
+is optional when you want to compare how each language handles multi-way
+branching.
 
 The guide takes you through this one step at a time: make the
 `nozzle_verdict` tests pass, write the `needs_enclosure` tests and watch them
@@ -109,8 +118,8 @@ The same steps by hand, for each language:
 
 ## What's different between the languages
 
-All four languages have a way to choose between several cases, but they
-behave very differently:
+Optional comparison if you try more than one language — all four have a way to
+choose between several cases, and they behave differently:
 
 | Question | PHP | Python | TypeScript | Rust |
 | --- | --- | --- | --- | --- |
@@ -132,10 +141,21 @@ Then answer in your own words:
 
 ## Done when
 
-- [ ] The guide has taken you through lesson 02 in every language you chose
-  (without the guide: `./scripts/check 02` passes in each of them)
-- [ ] You wrote the `needs_enclosure` tests before its code, in each language
+- [ ] The guide has taken you through lesson 02 in your chosen language (or
+  languages; without the guide: `./scripts/check 02 <lang>` passes)
+- [ ] You wrote the `needs_enclosure` tests (covering all four materials plus
+  an unknown one) before its code, and saw the intended failures first
 - [ ] You can explain why the tests use 189, 190, 220 and 221 rather than 205
+
+## Stopping point and next lesson
+
+This is a clean place to stop: your files and `.guide-progress.json` save your
+place when you reopen the same workspace or codespace.
+
+Next up is **[Lesson 03: Spool](../03-spool/README.md)**, where Jig moves from
+loose functions taking separate numbers and strings to an encapsulated `Spool`
+object — and you write every test for a state-changing method (`consume`) from
+scratch.
 
 **Read alongside:** *The Rust Programming Language*, chapter 3.5 ("Control
 Flow") and chapter 6.2 ("The `match` Control Flow Construct"):

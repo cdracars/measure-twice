@@ -3,17 +3,19 @@
 # A hint is either one text, or a table with a text per language and a default.
 
 title = "Filament math"
+purpose = "Builds the filament length-and-weight math Jig will use for job estimates, practised here as a standalone module."
 intro = """
-This lesson teaches test-driven development (TDD): the tests come first. They
+This lesson practises test-driven development (TDD): the tests come first. They
 describe what the code must do, and you write code until they pass. Why it
-matters: a passing test is proof you can re-check any time, whoever wrote the
-code (you, a teammate, or an AI), and it tells you the moment a change breaks
-something.
+matters: a passing test is a repeatable check you can run any time, whoever
+wrote the code (you, a teammate, or an AI), and it tells you the moment a
+later change breaks something.
 
 The setup: a teammate turned the filament maker's data sheet into tests, and
 your job is to make them pass. Start by reading what they wrote: the tests are
-the spec ("Reading the tests" in the lesson README shows how). In lesson 02 you
-swap roles and write the tests yourself.
+the spec ("Reading the tests" in the lesson README shows how). Work through
+this in one language first; comparing other languages later is optional. In
+lesson 02 you swap roles and write tests before the code yourself.
 """
 
 [files]
@@ -51,7 +53,7 @@ learned = "turning a formula into code, and red → green"
 hints = [
     "Turn the README's formula into code one line at a time, with a named variable for each: area, volume in mm³, volume in cm³, weight.",
     { php = "π is M_PI. To square a number: $radius ** 2.", python = "π is math.pi (add import math at the top). To square a number: radius ** 2.", ts = "π is Math.PI. To square a number: radius ** 2.", rust = "π is std::f64::consts::PI. To square a number: radius.powi(2). Write 2.0 and 1000.0, not 2 and 1000: Rust won't mix integers and floats.", default = "Look up how your language writes π and squares a number." },
-    "radius = diameter ÷ 2; area = π × radius²; mm³ = area × length; cm³ = mm³ ÷ 1000; grams = cm³ × density. Return grams.",
+    "Work in five small steps: half the diameter gives the radius; π × radius² gives the cross-section in mm²; multiply by length for mm³, divide by 1000 for cm³, and multiply by density for grams.",
 ]
 
 [[exercise]]
@@ -65,7 +67,7 @@ learned = "working a calculation backwards, and reusing what you already wrote"
 hints = [
     "If weight = length × (grams per millimetre), then length = weight ÷ (grams per millimetre).",
     "Grams per millimetre is the first function's calculation with a length of 1 mm.",
-    "Write a helper, grams_per_mm(diameter, density). Then filament_length_mm returns grams ÷ grams_per_mm(...). That's half of the next step done early.",
+    "A small helper for the weight of 1 mm of filament lets filament_length_mm divide total grams by that per-millimetre weight — and sets up the next step's refactor.",
 ]
 
 [[exercise]]
@@ -86,15 +88,20 @@ checklist = [
 [[exercise]]
 title = "A test of your own"
 task = """
-Add one test of your own to the tests file: one more test than the six you
-were given. Work out the expected value by hand before you run it, the same way
-as the README's worked example.
+Add one test of your own to the tests file: one more separate test function
+than the six you were given. Work out the expected value by hand before you run
+it, the same way as the README's worked example. (The guide only counts that a
+seventh test runs and passes; checking that your expected number came from the
+spec rather than the code's own output is up to you.)
+
+Finishing this step is a good place to pause, or move on to lesson 02 to
+practise boundary values and writing tests before the code.
 """
 tests = "all"
 min_tests = 7
 learned = "writing a test, with the expected answer worked out independently"
 hints = [
-    "Copy an existing test and change the inputs. TPU has a density of about 1.21 g/cm³.",
-    "Work out the expected value with a calculator first, then type it into the test. A test that copies the code's own answer proves nothing.",
-    "One metre of 1.75 mm TPU: 2.405 cm³ × 1.21 ≈ 2.91 g.",
+    "Copy an existing test function, give it a clear new name, and change the inputs. TPU has a density of about 1.21 g/cm³.",
+    "Work out the expected value with a calculator first, then type it into the test. A test that copies the code's own output can't catch a mistake in your formula.",
+    "For one metre (1000 mm) of 1.75 mm TPU, the volume is still about 2.405 cm³; multiply by 1.21 g/cm³ to check your target weight.",
 ]

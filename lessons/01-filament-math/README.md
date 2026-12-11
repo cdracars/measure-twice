@@ -5,9 +5,10 @@
 ## What you're learning
 
 **Test-driven development (TDD):** the tests come first. They describe what
-the code must do, and you write code until they pass. A passing test is proof
-you can re-check any time, whoever wrote the code: you, a teammate, or an AI.
-It also tells you the moment a later change breaks something.
+the code must do, and you write code until they pass. A passing test is a
+repeatable check you can run any time, whoever wrote the code: you, a
+teammate, or an AI. It also tells you the moment a later change breaks
+something.
 
 **The setup:** a teammate turned the filament maker's data sheet into tests,
 and your job is to make them pass. Before any code, read what they wrote:
@@ -160,9 +161,10 @@ Ignore bad input such as negative lengths for now. Handling it is Lesson 05.
 
 ## How to work through it
 
-Start with the language you know best, then do the ones you're learning, with
-your weakest last. The first time through, you're working out the problem;
-after that, you're learning how each language expresses the same answer.
+Start with **one language — the one you know best** — so you can focus on the
+habit before any unfamiliar syntax. Completing the lesson in one language is a
+full pass. Repeating it in other languages (strongest first) is optional, for
+comparing how each language expresses the same calculation.
 
 The guide takes you through this one step at a time: read your teammate's
 tests, make them pass, refactor, then add a test of your own. It re-runs the
@@ -203,8 +205,8 @@ The same steps by hand, for each language:
 
 ## What's different between the languages
 
-Fill this in yourself as you go. Noticing differences is the point of writing
-it four times. Prompts:
+Optional comparison if you try more than one language: fill this in yourself
+as you go. Prompts:
 
 | Question | PHP | Python | TypeScript | Rust |
 | --- | --- | --- | --- | --- |
@@ -223,10 +225,21 @@ Then answer in your own words:
 
 ## Done when
 
-- [ ] The guide has taken you through lesson 01 in every language you chose
-  (without the guide: `./scripts/check 01` passes in each of them)
-- [ ] Each language has one test you wrote yourself
-- [ ] You can explain the float-comparison question without looking it up
+- [ ] The guide has taken you through lesson 01 in your chosen language (or
+  languages; without the guide: `./scripts/check 01 <lang>` passes)
+- [ ] You added one test you wrote yourself, with its expected value worked out
+  from the formula before running it
+- [ ] You can explain why float tests check "close to" instead of `==`
+
+## Stopping point and next lesson
+
+This is a clean place to stop for the day: in the same workspace or codespace,
+your code and `.guide-progress.json` keep your place.
+
+When you continue, **[Lesson 02: Nozzle temperature](../02-nozzle-temperature/README.md)**
+moves from straight arithmetic to decisions at **boundary values** (`189` vs
+`190`) and swaps roles so you write a function's tests *before* writing its
+code.
 
 **Read alongside:** *The Rust Programming Language*, chapter 3 ("Common
 Programming Concepts"): <https://doc.rust-lang.org/book/>

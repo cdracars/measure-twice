@@ -1,0 +1,127 @@
+# Guided steps for ./scripts/guide. Test phrases are matched against test
+# names in every language, ignoring case, underscores and a test_ prefix.
+# A hint is either one text, or a table with a text per language and a default.
+
+title = "Spool"
+purpose = "Packages loose filament numbers into a standalone Spool object that tracks remaining inventory across print jobs."
+intro = """
+In lessons 01 and 02, Jig's rules were loose functions taking separate numbers
+and strings. Here you group material, diameter, density, and remaining weight
+inside a Spool object — and protect that remaining weight so outside code can't
+overwrite it behind the spool's back.
+
+You also take a bigger testing step: consume starts with zero tests. You'll
+design its test suite around how a spool's state changes, watch your new tests
+fail on the unfinished stub to confirm they reach consume, and then implement
+the method.
+"""
+
+[files]
+php = { edit = "php/Spool.php", tests = "php/test.php" }
+python = { edit = "python/spool.py", tests = "python/test_spool.py" }
+ts = { edit = "ts/spool.ts", tests = "ts/spool.test.ts" }
+rust = { edit = "rust/src/lib.rs", tests = "rust/tests/spool.rs" }
+
+[[exercise]]
+title = "Read the Spool tests and privacy rules"
+kind = "read"
+task = """
+Before writing code, inspect how the starter tests construct a Spool and how
+your language protects its remaining weight from direct edits.
+"""
+tests = "all"
+learned = "reading how tests construct an object and check encapsulation"
+checklist = [
+    "Read \"The problem\" and \"Encapsulation: how private is private?\" in the lesson README",
+    "Open the tests file and check full_pla_spool (fullPlaSpool in TypeScript) to see the four constructor arguments and their order",
+    "Predict how your language blocks outside writes to remaining grams — check the read-only test, or the compile-time comment near the bottom of Rust's tests",
+    "Find the empty consume section at the bottom of the tests file, which you'll write in step 5",
+]
+
+[[exercise]]
+title = "Create a spool and protect its weight"
+task = """
+Store the spool's material, diameter, density, and remaining grams when it is
+created, and make the material and remaining-grams tests pass while keeping
+remaining grams read-only from outside.
+"""
+tests = "all"
+exclude = ["holds about 335 m", "holds half the length", "can print", "cannot print", "consum"]
+learned = "storing state inside an object and exposing a read-only view"
+hints = [
+    "Save all four constructor inputs on the spool instance — you'll need diameter and density in the next step for remaining_length_mm.",
+    { php = "Declare private properties (or constructor-promoted private properties like private float $gramsRemaining) and return them from material() and gramsRemaining().", python = "Store self._material, self._diameter_mm, self._density_g_per_cm3, and self._grams_remaining in __init__, then return self._material and self._grams_remaining from the two @property methods (with no setter).", ts = "Use a JS private field #gramsRemaining: number (plus fields for material, diameter, and density), set them in constructor, and return them from get material() and get gramsRemaining() with no setter.", rust = "Add private fields (no pub) to struct Spool — store material: String using material.to_string() in Spool::new, and return &self.material from material(&self) -> &str.", default = "Keep the remaining-grams field private to the class or module and expose only a getter or method to read it." },
+    "Double-check that no public setter or public writable remaining-grams field exists, so the privacy check passes alongside material and grams_remaining.",
+]
+
+[[exercise]]
+title = "Remaining length from stored weight"
+task = """
+Make the remaining_length_mm (remainingLengthMm) tests pass. Use lesson 01's
+cylinder math, reading diameter, density, and remaining grams from the spool's
+own stored fields.
+"""
+tests = ["holds about 335 m", "holds half the length"]
+learned = "turning a standalone calculation into a method on stored state"
+hints = [
+    "In lesson 01, filament_length_mm divided total grams by the weight of 1 mm of filament. Here all three inputs live on the spool itself.",
+    { php = "Read $this->diameterMm, $this->densityGPerCm3, and $this->gramsRemaining; π is M_PI.", python = "Import math at the top of spool.py and use math.pi with your stored diameter, density, and self._grams_remaining.", ts = "Use Math.PI with your stored diameter, density, and this.#gramsRemaining.", rust = "Use std::f64::consts::PI with self.diameter_mm, self.density_g_per_cm3, and self.grams_remaining.", default = "Read diameter, density, and remaining grams from the object's fields and use your language's built-in π constant." },
+    "Find the cross-section area π × (diameter / 2)² in mm², divide by 1000 for cm³ per mm, multiply by density for grams per mm, then divide remaining grams by grams per mm.",
+]
+
+[[exercise]]
+title = "Can this spool print the job?"
+task = """
+Implement can_print (canPrint): return true when the spool has enough filament
+left for a job of that weight, and false when it doesn't. Check the 1000.0 vs
+1000.1 boundary tests carefully.
+"""
+tests = ["small job can print", "exactly what is left can print", "more than is left cannot print"]
+learned = "checking a boundary condition against encapsulated state"
+hints = [
+    "Look at the boundary pair: needing 1000.0 g from a 1000.0 g spool must return true, while 1000.1 g must return false.",
+    "Compare the spool's remaining grams against the requested grams with >= rather than >.",
+    "can_print only inspects the spool — make sure it doesn't subtract anything from remaining grams.",
+]
+
+[[exercise]]
+title = "Test first: consume"
+kind = "tests-first"
+learner_tests = true
+task = """
+consume starts with zero tests. Before writing code in consume, add at least
+three separate test functions covering the README's four checks: one job
+reduces remaining grams, two jobs in a row add up, consuming everything leaves
+zero (and can_print then says false), and remaining_length_mm shrinks too. Put
+"consume" or "consuming" in every test's name so the guide selects it.
+
+The guide counts matching test names and waits to observe an intended failing
+run; it cannot verify that your tests check distinct state transitions, so
+review your assertions yourself. Once they fail on the stub, implement consume.
+"""
+tests = ["consum"]
+min_tests = 3
+learned = "designing tests around observable state changes before implementing mutation"
+hints = [
+    "Each test follows three beats: create a spool (for example with full_pla_spool / fullPlaSpool), call consume(...), then check what grams_remaining, can_print, or remaining_length_mm reports afterwards.",
+    { php = "Add separate test('consuming ...', function () { $spool = full_pla_spool(); $spool->consume(250.0); ... }); blocks above the runner summary at the bottom of php/test.php.", python = "Add separate def test_consuming_...(self): methods inside class ConsumeTest in python/test_spool.py, using assertAlmostEqual for floats and assertFalse for can_print after emptying the spool.", ts = "Add separate test(\"consuming ...\", () => { const spool = fullPlaSpool(); spool.consume(250); ... }) blocks inside describe(\"consume\", ...) in ts/spool.test.ts.", rust = "Add separate #[test] fn consuming_...() functions in rust/tests/spool.rs. Mark the variable mutable — let mut spool = full_pla_spool(); — because consume takes &mut self.", default = "Write at least three separate test functions with \"consume\" or \"consuming\" in their names, checking remaining weight, multiple calls, zero left, and remaining length." },
+    "After saving and watching your new tests fail on the TODO, consume only needs to subtract grams from the stored remaining-grams field. Refusing oversized jobs comes in lesson 05.",
+]
+
+[[exercise]]
+title = "Refactor"
+kind = "confirm"
+task = """
+Every test passes — both the starter suite and the consume tests you wrote.
+Review your Spool code for clarity while keeping all tests green.
+
+Confirming this step is a clean place to stop, or continue to lesson 04 to
+replace raw material and verdict strings with closed types.
+"""
+tests = "all"
+learned = "keeping encapsulated state and geometry math clear under a full test suite"
+checklist = [
+    "Remaining grams stay private/read-only from outside, changeable only through consume",
+    "remaining_length_mm names its geometry steps clearly instead of packing the whole formula into one line",
+    "Every starter test and consume test still passes",
+]

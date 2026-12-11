@@ -3,17 +3,19 @@
 # A hint is either one text, or a table with a text per language and a default.
 
 title = "Nozzle temperature"
+purpose = "Builds the nozzle-temperature and enclosure rules Jig will check before a print, as standalone functions for now."
 intro = """
-This lesson swaps roles: now you write tests, before the code. nozzle_verdict
+This lesson swaps roles: now you write tests before the code. nozzle_verdict
 comes with its tests from your teammate, as in lesson 01. needs_enclosure comes
-with one: you write the rest first, watch them fail, then write the code. This
-back-and-forth (one person writes a failing test, the other makes it pass) is
-called ping-pong pairing; here you play both sides. Why watch them fail? A test
-that passes before the code exists isn't testing anything.
+with one starter example: you write the remaining cases first, watch them fail,
+then write the code. This back-and-forth (one person writes a failing test, the
+other makes it pass) is called ping-pong pairing; here you play both sides.
 
-You'll also see why good tests sit on boundary values, like 189 and 190: bugs
-cluster at the edges. Choosing inputs like these is how you check code you
-didn't write, including code an AI wrote.
+Why watch a new test fail first? Seeing the intended failure checks that your
+test actually reaches the unfinished behaviour. (Once some code exists, a new
+test can legitimately pass right away if that case is already handled — what
+matters is checking why it failed or passed.) You'll also practise testing
+boundary values like 189 and 190, where off-by-one bugs cluster.
 """
 
 [files]
@@ -42,17 +44,23 @@ hints = [
 title = "Test first: needs_enclosure"
 kind = "tests-first"
 task = """
-Before writing any code for needs_enclosure, write at least two more tests for
-it, so there are three or more. Put "enclosure" in each test's name so the
-guide can find it. Watch them fail, then implement the function.
+Before writing any code for needs_enclosure, add four more separate test
+functions to match the README: cover all four materials in the table (ABS is
+given; add PLA, PETG, and TPU) plus one unknown material such as "Nylon", so
+there are at least five enclosure tests in total. Put "enclosure" in every
+test's name so the guide selects it.
+
+The guide counts matching test names and waits to observe a failing run; it
+cannot check whether your five tests try distinct materials, so verify your own
+cases. Once you see the intended failures, implement needs_enclosure.
 """
 tests = ["enclosure"]
-min_tests = 3
-learned = "writing tests before code, and watching them fail first"
+min_tests = 5
+learned = "writing tests before code, and checking that they reach the unfinished behaviour"
 hints = [
-    "What could this function get wrong? Every material in the table is a case, and so is a material that isn't in it.",
-    "Copy the given ABS test, then change the material and the expected answer. PLA, PETG and TPU should all be false.",
-    "Once your tests fail, the code is a single comparison: is the material ABS?",
+    "Every material in the table (PLA, PETG, ABS, TPU) is a case, plus an unknown name like \"Nylon\" or lowercase \"pla\". ABS is already tested, so write four separate test functions for the rest, each with \"enclosure\" in its name.",
+    { php = "Copy the ABS test('...', function () { ... }) block four times. Give each a distinct name containing 'enclosure', and check assert_same(false, needs_enclosure(...)) for 'PLA', 'PETG', 'TPU', and 'Nylon'.", python = "Add four def test_..._enclosure(self): methods inside NeedsEnclosureTest, checking self.assertFalse(needs_enclosure(...)) for \"PLA\", \"PETG\", \"TPU\", and \"Nylon\".", ts = "Add four test(\"... enclosure ...\", () => { ... }) blocks inside describe(\"needsEnclosure\", ...), checking assert.equal(needsEnclosure(...), false) for \"PLA\", \"PETG\", \"TPU\", and \"Nylon\".", rust = "Add four #[test] fn ..._enclosure() functions checking assert!(!needs_enclosure(...)) for \"PLA\", \"PETG\", \"TPU\", and \"Nylon\".", default = "Copy the given ABS test into four separate test functions with \"enclosure\" in each name, checking that PLA, PETG, TPU, and an unknown material all return false." },
+    "Save and confirm your five enclosure tests fail on the stub. Then implement needs_enclosure: only exact \"ABS\" needs an enclosure; every other string returns false.",
 ]
 
 [[exercise]]
@@ -61,6 +69,9 @@ kind = "confirm"
 task = """
 Every test passes. Make the code clearer without changing what it does, and
 run the tests after each change.
+
+Confirming this step is a good place to stop, or continue to lesson 03 to
+bundle loose material and weight values into an encapsulated Spool object.
 """
 tests = "all"
 learned = "refactoring with tests as a safety net"

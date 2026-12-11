@@ -1,0 +1,146 @@
+# Guided steps for ./scripts/guide. Test phrases are matched against test
+# names in every language, ignoring case, underscores and a test_ prefix.
+# A hint is either one text, or a table with a text per language and a default.
+
+title = "Bad input"
+purpose = "Parses messy text at Jig's boundary and makes a standalone Spool refuse oversized jobs without corrupting inventory."
+intro = """
+In lessons 01–04, functions and methods could trust well-formed inputs. At the
+outer edge of Jig — where people type weights, pick materials, or load files —
+input is often blank, misspelled, or negative.
+
+This final guided lesson (01–05) practises turning untrusted text into Jig's
+own types or a clear error (exceptions in PHP and Python; result values in
+TypeScript and Rust), catching built-in number parsers that accept too much,
+and making Spool.consume refuse oversized jobs while leaving remaining filament
+unchanged.
+"""
+
+[files]
+php = { edit = "php/parse.php", tests = "php/test.php" }
+python = { edit = "python/parse.py", tests = "python/test_parse.py" }
+ts = { edit = "ts/parse.ts", tests = "ts/parse.test.ts" }
+rust = { edit = "rust/src/lib.rs", tests = "rust/tests/parse.rs" }
+
+[[exercise]]
+title = "Read the error types and parser traps"
+kind = "read"
+task = """
+Before writing code, see how your language represents failure in this lesson
+and predict which awkward strings its built-in number parser would quietly
+accept.
+"""
+tests = "all"
+learned = "reading error contracts and predicting where built-in parsers accept too much"
+checklist = [
+    "Read \"Two ways to fail\" and \"Your parser accepts things you didn't mean\" in the lesson README",
+    "Open the stub file and inspect the error types already declared there (exceptions in PHP and Python; Result and error types in TypeScript and Rust)",
+    "Check the README table and predict what your language's built-in number parser does with \"\", \"0x10\", \"nan\", \"inf\", and \"1_000\"",
+    "Open the tests file: find the full test suites for parse_grams and Spool.consume, and the single starter test for parse_material at the bottom",
+]
+
+[[exercise]]
+title = "Strict weight parsing: parse_grams"
+task = """
+Make the parse_grams (parseGrams) tests pass. Trim surrounding spaces, allow an
+optional trailing "g" (with or without a space before it), report empty input,
+reject negative numbers, and reject anything that isn't an ordinary decimal
+number — including "nan", "inf", "0x10", and "1_000".
+"""
+tests = "all"
+exclude = [
+    "available works",
+    "what is left works",
+    "more than is left is refused",
+    "leaves the spool unchanged",
+    "accepts pla",
+    "material",
+]
+learned = "validating untrusted text strictly and reporting why it failed"
+hints = [
+    "Work in small stages: trim spaces; if there's a trailing 'g', remove that one 'g' and trim spaces again (so '12.5 g' becomes '12.5', while '12.5 kg' still ends in 'k'); then check for empty text before checking the number.",
+    { php = "After trim() and stripping one optional trailing 'g', check $s === '' first. Then a pattern like preg_match('/^-?\\d+(\\.\\d+)?$/', $s) rejects 'abc', 'nan', 'inf', '0x10', and '1_000' cleanly before you check (float) $s < 0.", python = "After .strip() and stripping one optional trailing 'g' (think .removesuffix('g').strip() after checking empty 'g' edge cases — note 'g' alone is not a number, not empty!), a regex like re.fullmatch(r'-?\\d+(\\.\\d+)?', s) rejects 'nan', 'inf', and '1_000' before float(s).", ts = "Check trimmed === '' before stripping 'g' (or guard so bare 'g' counts as 'not a number', not 'empty'). Then /^-?\\d+(\\.\\d+)?$/.test(numText) rejects '', '0x10', 'nan', 'inf', and '1_000' before Number(numText).", rust = "Check trimmed.is_empty() first; if you strip_suffix('g'), remember bare \"g\" should be NotANumber rather than Empty. Watch out for Rust's parse::<f64>() accepting \"nan\" and \"inf\" (!value.is_finite()) or validate ASCII digits and at most one '.' first.", default = "Check for empty input before stripping 'g', then validate that the remaining characters form an ordinary signed decimal number before checking whether it is negative." },
+    { php = "Throw new EmptyInput(...) for empty text, new NotANumber(...) when the format isn't a decimal number, new NegativeAmount(...) when < 0, and return the float otherwise.", python = "Raise EmptyInput for empty text, NotANumber when the format isn't an ordinary decimal, NegativeAmount when < 0, and return float(s) otherwise.", ts = "Return { ok: false, error: \"empty\" }, { ok: false, error: \"not a number\" }, or { ok: false, error: \"negative\" } on failure, and { ok: true, value } on success.", rust = "Return Err(GramsError::Empty), Err(GramsError::NotANumber), or Err(GramsError::Negative) on failure, and Ok(grams) on success.", default = "Report the empty, not-a-number, and negative error cases separately, and return the parsed weight on success." },
+]
+
+[[exercise]]
+title = "A spool that protects its inventory"
+task = """
+Make the Spool.consume tests pass. Close lesson 03's open promise: when a job
+asks for more grams than remain, report NotEnoughFilament and leave the spool's
+remaining grams unchanged.
+"""
+tests = [
+    "available works",
+    "what is left works",
+    "more than is left is refused",
+    "leaves the spool unchanged",
+]
+learned = "checking preconditions before mutating state so failed operations leave objects unchanged"
+hints = [
+    "Compare requested grams against remaining grams before touching the stored field. If you subtracted first, catching the error would leave a corrupted balance behind.",
+    { php = "When $grams > $this->gramsRemaining, throw new NotEnoughFilament(...) before changing $this->gramsRemaining.", python = "When grams > self._grams_remaining, raise NotEnoughFilament(...) before changing self._grams_remaining.", ts = "When grams > this.#gramsRemaining, return { ok: false, error: { needed: grams, remaining: this.#gramsRemaining } } without changing this.#gramsRemaining.", rust = "When grams > self.grams_remaining, return Err(NotEnoughFilament { needed: grams, remaining: self.grams_remaining }) without changing self.grams_remaining.", default = "If requested grams exceed remaining grams, report NotEnoughFilament immediately without modifying the stored field." },
+    "Check the exact-match boundary test: consuming 100 from 100 succeeds and leaves 0 (returning { ok: true, value: undefined } in TypeScript, Ok(()) in Rust).",
+]
+
+[[exercise]]
+title = "Test first: parse_material"
+kind = "tests-first"
+task = """
+parse_material (parseMaterial) starts with one PLA test. Before writing its
+code, add at least three more separate test functions (four or more in total)
+covering the README's cases: other materials and letter cases (such as "petg"
+or "Abs"), surrounding spaces (" petg "), an unknown material ("Nylon"), and
+empty input (""). Put "material" in each new test's name so step 2 stays
+separate.
+
+The guide counts matching tests and checks for an intended failing run first;
+it cannot verify that your tests try distinct inputs, so check your coverage
+yourself. Once they fail on the stub, implement parse_material.
+"""
+tests = "all"
+exclude = [
+    "parse grams",
+    "every grams error",
+    "accepted",
+    "rejected",
+    "250",
+    "12.5",
+    "40g",
+    "\"0\"",
+    "as empty",
+    "as not a number",
+    "as negative",
+    "available works",
+    "what is left works",
+    "more than is left is refused",
+    "leaves the spool unchanged",
+]
+min_tests = 4
+learned = "testing boundary parsing into a closed type before writing the parser"
+hints = [
+    "Test both sides of the parser in separate test functions: accepted spellings like \"petg\" and \" tpu \" that produce the right Material, and rejected inputs like \"Nylon\" and \"\" (or \"   \") that report an unknown material.",
+    { php = "Add test('parse_material ...', ...) blocks using assert_same(Material::PETG, parse_material(' petg ')) for valid cases and assert_throws(UnknownMaterial::class, fn () => parse_material('Nylon')) for invalid ones.", python = "Add def test_material_...(self): methods in ParseMaterialTest using self.assertIs(Material.PETG, parse_material(\" petg \")) and with self.assertRaises(UnknownMaterial): parse_material(\"Nylon\").", ts = "Add test(\"material ...\", () => { ... }) blocks in describe(\"parseMaterial\", ...) checking { ok: true, value: \"PETG\" } for valid cases and { ok: false, error: \"unknown material\" } for rejected ones.", rust = "Add #[test] fn parse_material_...() functions checking Ok(Material::Petg) for valid cases and assert!(parse_material(\"Nylon\").is_err()) (or matching Err(UnknownMaterial(_))) for rejected ones.", default = "Write separate test functions with \"material\" in their names covering case-insensitive trimmed materials, an unknown name, and empty input." },
+    "Once your new tests fail on the stub, trim surrounding spaces and normalize letter case (for example uppercasing the trimmed string, or using eq_ignore_ascii_case in Rust), then map the four known names to Material values and report unknown-material for anything else.",
+]
+
+[[exercise]]
+title = "Refactor and wrap up the guided route"
+kind = "confirm"
+task = """
+Every test in lesson 05 passes — confirming this step completes the guided
+workshop route (lessons 01–05). Review your parsing and state-protection code
+for clarity while keeping all tests green.
+
+From here you can stop safely, continue into lesson 06 using
+lessons/06-batch/README.md and ./scripts/check 06 <lang>, or optionally add
+another language with ./scripts/guide start ... to compare exceptions against
+result values.
+"""
+tests = "all"
+learned = "separating input normalization from validation and keeping failure paths safe"
+checklist = [
+    "The \"trim spaces and strip an optional trailing g\" step in parse_grams is easy to read",
+    "Spool.consume checks available filament before changing the stored balance",
+    "Every test still passes (in TypeScript, run npm run typecheck if you installed packages with npm ci)",
+]

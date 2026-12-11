@@ -2,6 +2,16 @@
 
 **Stage 1 · Basics + TDD rhythm** · Languages: PHP · Python · TypeScript · Rust
 
+## What you're learning
+
+Replacing free-form strings with **closed types** (`Material` and `Verdict`) so
+invalid values cannot exist inside Jig's domain checks — and porting boundary
+tests to typed inputs and outputs.
+
+This is still a standalone module building toward Jig: inside the module, every
+function can rely on receiving one of the four known materials. Lesson 05 adds
+the parsers that turn messy outside text into a `Material` or a clear error.
+
 ## The problem
 
 Lesson 02 passed materials around as strings, and returned verdicts as
@@ -58,22 +68,33 @@ tests alone won't show it.
 
 ## New this lesson: port your boundary tests
 
-`nozzle_verdict` comes with one example test. Write the rest yourself. You
-did this thinking in lesson 02: where are the boundaries? Cover them for at
-least two materials.
+`nozzle_verdict` comes with one example test. Write the rest yourself as
+separate test functions (at least four new boundary tests, so there are five or
+more `nozzle_verdict` tests in total), before writing `nozzle_verdict`'s code.
+You did this thinking in lesson 02: where are the boundaries? Cover them (`min`,
+`min - 1`, `max`, `max + 1`) across at least two materials. Name each test
+after the material and verdict (avoiding the phrases `"nozzle range"` and
+`"needs an enclosure"` so the guide selects it with `nozzle_verdict`).
+
+Save and watch your new boundary tests fail on the stub first: seeing that
+intended failure checks that they reach `nozzle_verdict`. (The guide counts
+matching tests and checks for a failing run; verifying that your inputs sit on
+the real edges is up to you.)
 
 Notice what you *don't* need to test any more: unknown materials.
 
 ## How to work through it
 
-Start with the language you know best, then the ones you're learning, with
-your weakest last.
+Start with **one language — the one you know best**. Completing the lesson in
+one language is a full pass; repeating it in other languages (strongest first)
+is optional when you want to compare enums, methods on enums, and string-literal
+unions.
 
-1. **Red:** `./scripts/check 04 rust` (or `php`, `python`, `ts`)
-2. **Green:** implement density, nozzle range, and needs enclosure.
-3. **Your tests:** write the `nozzle_verdict` boundary tests, see them fail,
-   then implement it.
-4. **Refactor:** can `nozzle_verdict` reuse the nozzle range method?
+The guide walks you through it step by step: inspect the closed types and
+starter tests, implement `density` and `nozzle_range`, implement
+`needs_enclosure`, write your `nozzle_verdict` boundary tests first and watch
+them fail, implement `nozzle_verdict`, then refactor. In a codespace, follow
+the Measure Twice panel in the sidebar; anywhere else, start `./scripts/guide`.
 
 | Language | Stub you edit | Tests |
 | --- | --- | --- |
@@ -82,7 +103,23 @@ your weakest last.
 | TypeScript | `ts/material.ts` | `ts/material.test.ts` |
 | Rust | `rust/src/lib.rs` | `rust/tests/material.rs` |
 
+<details>
+<summary>Working without the guide</summary>
+
+The same steps by hand, for each chosen language:
+
+1. **Red:** `./scripts/check 04 rust` (or `php`, `python`, `ts`)
+2. **Green:** implement density, nozzle range, and needs enclosure.
+3. **Your tests:** write the `nozzle_verdict` boundary tests, see them fail on
+   the stub, then implement it.
+4. **Refactor:** make `nozzle_verdict` reuse the nozzle range method instead of
+   repeating the table.
+
+</details>
+
 ## What's different between the languages
+
+Optional comparison if you try more than one language:
 
 | Question | PHP | Python | TypeScript | Rust |
 | --- | --- | --- | --- | --- |
@@ -105,10 +142,25 @@ Then answer in your own words:
 
 ## Done when
 
-- [ ] `./scripts/check 04` passes in all four languages
-- [ ] `npm run typecheck` passes
-- [ ] You wrote boundary tests for `nozzle_verdict` in each language
-- [ ] You can explain how an enum removes the need for an "unknown" case
+- [ ] The guide has taken you through lesson 04 in your chosen language (or
+  languages; without the guide: `./scripts/check 04 <lang>` passes)
+- [ ] If you worked in TypeScript (and installed packages with `npm ci`),
+  `npm run typecheck` passes
+- [ ] You wrote boundary tests for `nozzle_verdict` before its code, and saw
+  the intended failures first
+- [ ] You can explain how a closed type removes the need for an "unknown" case
+  inside domain functions
+
+## Stopping point and next lesson
+
+This is a clean place to stop: reopen the same workspace or codespace next time
+to keep your code and `.guide-progress.json` history.
+
+Where did the `"unknown material"` problem actually go? To the outer edge of
+the program, where humans type text and files get parsed. Next up is
+**[Lesson 05: Bad input](../05-bad-input/README.md)** — the final lesson in
+this guided 01–05 workshop route — where you parse messy text into numbers and
+`Material` values and make `Spool.consume` refuse oversized jobs cleanly.
 
 **Read alongside:** *The Rust Programming Language*, chapter 6 ("Enums and
 Pattern Matching"): <https://doc.rust-lang.org/book/>
