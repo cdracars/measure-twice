@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The tests are green. The spool is empty. Find what the tests missed in this short Measure Twice workshop mission.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>The job that shouldn't start · Measure Twice</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#mission">Skip to the mission</a>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Measure Twice, restart opening mission"><span aria-hidden="true">▥</span> Measure Twice</a>
+    <span>A short workshop mission</span>
+    <button id="restart" class="text-button" type="button">Start over</button>
+  </header>
+  <main>
+    <div class="intro">
+      <p class="location">Jig workshop / Inventory bench</p>
+      <h1>Green tests.<br>Empty spool.</h1>
+      <p>A job slipped through with too little filament. The test suite says everything is fine. Can you find what it missed?</p>
+      <p class="entry-note">No setup or account. Read a little code, add a case, try a repair.</p>
+    </div>
+    <div class="workbench">
+      <aside class="bench" aria-label="Workshop and code under review">
+        <div class="bench-heading"><h2>The workshop</h2><span id="scene-label">Before the job</span></div>
+        <div class="scene">
+          <svg class="spool" viewBox="0 0 220 190" role="img" aria-labelledby="spool-title">
+            <title id="spool-title">A spool with 100 grams of filament remaining</title>
+            <path d="M30 168h160M55 166l25-40m85 40-25-40" class="stand"/>
+            <circle cx="110" cy="85" r="67" class="flange"/>
+            <circle cx="110" cy="85" r="51" class="filament"/>
+            <circle cx="110" cy="85" r="35" class="flange"/>
+            <circle cx="110" cy="85" r="13" class="hub"/>
+            <path d="M163 58q34 12 30 48" class="thread"/>
+          </svg>
+          <div class="stock"><strong id="stock">100 g</strong><span id="stock-caption">on the spool</span></div>
+          <div class="job-ticket"><span>Queued job</span><strong id="job-weight">120 g</strong><span>Printer bracket</span></div>
+        </div>
+        <p id="scene-result" class="scene-result">Enough filament? That is the rule this code is supposed to protect.</p>
+        <details class="requirement" open>
+          <summary>The workshop rule</summary>
+          <p>Accept a job when there is enough filament, including an exact fit. Refusing a job must leave the stock unchanged.</p>
+          <p>This small model uses whole grams: stock 0–1000 g, job 1–1000 g.</p>
+        </details>
+        <div class="code-heading"><h2>Code under review</h2><span>JavaScript</span></div>
+        <pre tabindex="0" aria-label="The actual JavaScript condition executed by the mission"><code id="code"></code></pre>
+        <p class="code-note">If <code>canStart</code> returns true, Jig starts the job and subtracts the required grams.</p>
+        <div class="suite-heading"><h2>Test bench</h2><span id="suite-count"></span></div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Test results">
+          <table><thead><tr><th scope="col">Case</th><th scope="col">Expected</th><th scope="col">Actual</th></tr></thead><tbody id="checks"></tbody></table>
+        </div>
+      </aside>
+      <section id="mission" class="mission" aria-label="Interactive mission">
+        <ol class="steps" aria-label="Mission stages"><li aria-current="step">Predict</li><li>Test</li><li>Repair</li><li>Try again</li></ol>
+        <section data-stage="0">
+          <p class="stage-number">First, read the rule</p>
+          <h2 tabindex="-1">Would this job start?</h2>
+          <p>There are <b>100 g</b> left. The queued job needs <b>120 g</b>. Both existing tests pass.</p>
+          <p>Predict what the <em>current code</em> will do, even if that breaks the workshop rule.</p>
+          <pre class="mobile-code" tabindex="0" aria-label="JavaScript code under review"><code id="mobile-code"></code></pre>
+          <form id="prediction-form">
+            <fieldset><legend>Your prediction</legend>
+              <label class="choice"><input type="radio" name="prediction" value="accept" required> Start the job</label>
+              <label class="choice"><input type="radio" name="prediction" value="refuse"> Refuse the job</label>
+            </fieldset>
+            <button type="submit">Run the job</button>
+          </form>
+          <div id="prediction-feedback" class="feedback" role="status"></div>
+          <button id="to-tests" type="button" hidden>Find the missing test</button>
+        </section>
+        <section data-stage="1" hidden>
+          <p class="stage-number">Give the suite a better question</p>
+          <h2 tabindex="-1">Write a case it missed.</h2>
+          <p>The suite checks a small job and an empty spool. Neither catches a job that is too big for a partly full spool.</p>
+          <p>Choose your own numbers and the outcome the workshop <em>should</em> produce.</p>
+          <form id="test-form">
+            <div class="numbers"><label>Stock, in grams<input id="remaining" name="remaining" type="number" min="0" max="1000" step="1" required placeholder="e.g. 60" inputmode="numeric"></label>
+            <label>Job, in grams<input id="required" name="required" type="number" min="1" max="1000" step="1" required placeholder="e.g. 90" inputmode="numeric"></label></div>
+            <label class="select-label">Expected decision<select id="expected" name="expected" required><option value="">Choose an outcome</option><option value="refuse">Refuse the job</option><option value="accept">Start the job</option></select></label>
+            <button type="submit">Run my test</button>
+          </form>
+          <details class="hint"><summary>Show a hint</summary><p>Keep some filament on the spool, then request more than it contains. Refusal should leave the original stock intact.</p></details>
+          <div id="test-feedback" class="feedback" role="status"></div>
+          <button id="to-repair" type="button" hidden>Repair the condition</button>
+        </section>
+        <section data-stage="2" hidden>
+          <p class="stage-number">Make the rule match the requirement</p>
+          <h2 tabindex="-1">Which repair holds up?</h2>
+          <p>Change the condition and run every test. The bench now also checks an <b>exact fit</b>: 80 g left, 80 g needed.</p>
+          <form id="patch-form"><fieldset><legend>Return true when…</legend>
+            <label class="choice"><input type="radio" name="patch" value="original" required><code>remaining &gt; 0</code><span>Some filament remains.</span></label>
+            <label class="choice"><input type="radio" name="patch" value="strict"><code>remaining &gt; required</code><span>More than the job needs remains.</span></label>
+            <label class="choice"><input type="radio" name="patch" value="enough"><code>remaining &gt;= required</code><span>At least what the job needs remains.</span></label>
+          </fieldset><button type="submit">Run all tests</button></form>
+          <details class="hint"><summary>Show a hint</summary><p>Look at equality. Should a spool with exactly 80 g be allowed to supply an 80 g job?</p></details>
+          <div id="patch-feedback" class="feedback" role="status"></div>
+          <button id="to-transfer" type="button" hidden>Try a different job</button>
+        </section>
+        <section data-stage="3" hidden>
+          <p class="stage-number">One more prediction</p>
+          <h2 tabindex="-1">Does your rule travel?</h2>
+          <p id="transfer-case">A fresh spool has <b>45 g</b>. A new job needs <b>60 g</b>. Predict both the decision and the stock after the attempt.</p>
+          <form id="transfer-form"><fieldset><legend>After the attempt…</legend>
+            <label class="choice"><input type="radio" name="transfer" value="accept" required>The job starts.</label>
+            <label class="choice"><input type="radio" name="transfer" value="refuse">The job is refused.</label>
+          </fieldset><label class="select-label">Grams left after the attempt<input id="transfer-stock" type="number" min="0" max="1000" step="1" required inputmode="numeric"></label><button type="submit">Check my prediction</button></form>
+          <div id="transfer-feedback" class="feedback" role="status"></div>
+          <button id="to-finish" type="button" hidden>Close the workshop note</button>
+        </section>
+        <section data-stage="4" hidden>
+          <p class="stage-number">Workshop note</p>
+          <h2 tabindex="-1">You found what green missed.</h2>
+          <p>You supplied a counterexample, repaired a decision and checked an exact-fit boundary. The tests became more useful because you questioned what they covered.</p>
+          <blockquote>“Does it pass?” was the start.<br>“What did we forget?” found the bug.</blockquote>
+          <p>That is the kind of judgment Measure Twice practises. This guided mission is a first taste; it does not establish mastery.</p>
+          <h3>Build the rest of your workshop</h3>
+          <p>The existing course offers real code and learner-written tests in PHP, Python, TypeScript and Rust. Start with your strongest language. Setup comes next, when you choose to continue.</p>
+          <a class="button" href="https://github.com/cdracars/measure-twice/blob/59301837033ebff7b77a4a4610ea5cdaef2bb9bc/README.md#the-quick-way-nothing-to-install">Continue with Codespaces</a>
+          <p><a href="https://github.com/cdracars/measure-twice/blob/59301837033ebff7b77a4a4610ea5cdaef2bb9bc/README.md#on-your-own-machine">Use your local editor instead</a></p>
+          <p class="small">The course offers Codespaces or a local setup. GitHub sign-in and account usage apply to Codespaces; review setup guidance before starting one.</p>
+          <button id="replay" class="text-button" type="button">Replay this mission</button>
+        </section>
+        <noscript><p>This mission needs JavaScript. You can also <a href="https://github.com/cdracars/measure-twice/blob/59301837033ebff7b77a4a4610ea5cdaef2bb9bc/README.md">read the course and use its terminal guide</a>.</p></noscript>
+      </section>
+    </div>
+    <footer><p>A guided code review with small patch choices. No free-form editor or language installation required.</p><p>This short mission resets on refresh. Your full-course progress is separate. No analytics or account.</p></footer>
+  </main>
+</body>
+</html>

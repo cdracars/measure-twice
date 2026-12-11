@@ -5,6 +5,17 @@ written down so they aren't lost. The current focus is a stable guide and
 onboarding; an idea moves into `CURRICULUM.md` or an ADR only once it's
 decided.
 
+- **Side-by-side language workbench (Cody, 2026-12-11).** Start from a
+  language the learner knows well, such as PHP, and place its idiomatic solution
+  beside the equivalent Python, TypeScript or Rust solution. Scroll through
+  corresponding concepts together, with optional independent scrolling. Explain
+  differences in types, error handling and design, rather than translating each
+  line literally. Reuse one requirement and comparable test cases. Keep answers
+  behind an explicit reveal so comparisons do not spoil active exercises. On
+  narrow screens, allow switching between aligned sections. This is a deferred
+  product idea; the opening-mission pilot takes priority. Reference-solution
+  access remains deliberate and is not authorized by recording this idea.
+
 - **Go as a fifth language.** `go test` is built in, so it fits stage 1
   (ADR 0001), and `go test -json` is easy for the guide to read. Name tests
   as subtests (`t.Run("zero length weighs nothing", ...)`) so the guide's

@@ -37,6 +37,8 @@ jobs:
         run: ./scripts/guide verify --structure
       - name: Guide panel tests
         run: node --test "extensions/guide-panel/test/*.test.js"
+      - name: Opening mission checks
+        run: node --test "try/*.test.js"
       - name: Container onboarding checks
         run: |
           bash -n .devcontainer/post-create.sh .devcontainer/install-guide-panel.sh
