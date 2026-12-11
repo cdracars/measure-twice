@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Package extensions/guide-panel into a VS Code .vsix using only Python's stdlib."""
 
 from __future__ import annotations

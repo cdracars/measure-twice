@@ -138,6 +138,34 @@ class StartupCLITest(unittest.TestCase):
                 state = self.assert_problem(self.invoke(command), "toolchain.check")
                 self.assertIn("PHP isn't installed", state["problems"][0])
 
+    @unittest.skipUnless(os.name == "posix", "POSIX guide process ownership")
+    def test_second_terminal_diagnostics_preserve_the_running_guide_and_its_guard(self):
+        owner = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+        self.addCleanup(owner.wait)
+        self.addCleanup(owner.terminate)
+        running = json.dumps(
+            {"version": 1, "status": "ready", "pids": [owner.pid], "step": {"title": "Reading"}}
+        ).encode()
+        self.state.write_bytes(running)
+        self.progress.write_text('{"languages": ["php"]}', encoding="utf-8")
+
+        result = self.invoke("doctor")
+        self.assertEqual(1, result.returncode)
+        self.assertIn("[toolchain.check / startup]", result.stderr)
+        self.assertEqual(running, self.state.read_bytes())
+
+        self.progress.write_bytes(b"{broken")
+        result = self.invoke("status")
+        self.assertIn("[progress.load / startup]", result.stderr)
+        self.assertEqual(running, self.state.read_bytes())
+        self.assertEqual(b"{broken", self.progress.read_bytes())
+
+        self.progress.write_text('{"languages": ["php"]}', encoding="utf-8")
+        result = self.invoke("watch")
+        self.assertEqual(1, result.returncode)
+        self.assertIn("already running", result.stdout)
+        self.assertEqual(running, self.state.read_bytes())
+
     @unittest.skipUnless(os.name == "posix", "POSIX watch startup")
     def test_watch_keeps_toolchain_problems_instead_of_publishing_stopped(self):
         self.progress.write_text('{"languages": ["php"]}', encoding="utf-8")
@@ -197,6 +225,12 @@ class StartupCLITest(unittest.TestCase):
         self.progress.write_bytes(b"do not read or overwrite")
         self.assert_problem(self.invoke(prefix=prefix), "runtime.python", "bootstrap")
         self.assertEqual(b"do not read or overwrite", self.progress.read_bytes())
+
+        original = b'{"version":1,"status":"ready","pids":[123]}'
+        self.state.write_bytes(original)
+        retry = self.invoke(prefix=prefix)
+        self.assertIn("[runtime.python / bootstrap]", retry.stderr)
+        self.assertEqual(original, self.state.read_bytes())
 
     @unittest.skipUnless(os.name == "posix", "POSIX shell launcher")
     def test_wrapper_reports_missing_and_old_python_without_tracebacks(self):

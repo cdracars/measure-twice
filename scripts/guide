@@ -5,6 +5,9 @@ guide_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 1
 python_problem() {
     message='The guide needs Python 3.12 or newer. Use the dev container/Codespaces, or install Python 3.12+ in macOS, Linux or WSL.'
     printf '[runtime.python / bootstrap] %s\n' "$message" >&2
+    # Without Python, don't risk replacing state owned by a running guide.
+    # The explicit Start/retry path also reveals this terminal diagnostic.
+    [ ! -e "$guide_dir/../.guide-state.json" ] || exit 1
     # Python may be absent, so publish the same small state contract using the shell.
     # The fixed message above contains no JSON metacharacters.
     temporary="$guide_dir/../.guide-state.bootstrap.$$.tmp"

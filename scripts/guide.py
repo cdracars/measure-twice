@@ -42,6 +42,10 @@ if sys.version_info < (3, 12):  # noqa: UP036 - diagnose old Python before newer
     print("[runtime.python / bootstrap] " + message, file=sys.stderr)
     try:
         target = Path(__file__).resolve().parent.parent / ".guide-state.json"
+        # Bootstrap cannot safely decide whether an existing state belongs to
+        # a running guide. Keep it intact; the terminal still reports this error.
+        if target.exists():
+            sys.exit(1)
         temporary = target.with_suffix(".tmp")
         temporary.write_text(
             json.dumps(
@@ -932,11 +936,14 @@ def setup_problem(code: str, stage: str, problems: list[str]) -> dict:
         "problems": problems,
         "error": {"code": code, "stage": stage},
     }
-    publish(state)
+    # A diagnostic command in another terminal does not own a running guide's
+    # panel state. Replacing its PIDs would also disable the one-guide guard.
+    if not running_guide():
+        publish(state)
     return state
 
 
-def ensure_ready(progress: Progress) -> bool:
+def ensure_ready(progress: Progress, report_problems: bool = True) -> bool:
     """Languages chosen and toolchains working, asking on the first run."""
     if not progress.languages:
         print(bold("Welcome to Measure Twice."))
@@ -960,7 +967,7 @@ def ensure_ready(progress: Progress) -> bool:
     if message:
         print(dim(message))
     problems = doctor(progress.languages)
-    if problems:
+    if problems and report_problems:
         setup_problem("toolchain.check", "startup", problems)
         print("Fix these, then run ./scripts/guide again.", file=sys.stderr)
     return not problems
@@ -1113,7 +1120,7 @@ def watch(exercises: list[Exercise], progress: Progress, open_files: bool = True
         # guide starting while the toolchains are checked.
         status = "starting" if progress.languages else "setup"
         publish({"version": 1, "status": status, "pids": ancestor_pids()})
-        if not ensure_ready(progress):
+        if not ensure_ready(progress, report_problems=False):
             if progress.languages:  # a toolchain is missing: the panel shows what to fix
                 end = setup_problem("toolchain.check", "startup", doctor(progress.languages))
             return 1
