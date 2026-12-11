@@ -9,7 +9,9 @@ No solutions branch was read and no exercise was solved.
 - Baseline: `5f9d6be0592af0aa73862a80b2ec1fd30fb882ad` (onboarding PR #4).
 - Fresh Codespace created at `dc438438a67d23b98dd73e47322d7e059793b4ba`, then
   updated to the corrected candidate and reinstalled/reloaded in place.
-- Final source exercised: `c2d6c4d1852adf8d945cebecc288a06059ef4551`.
+- Broad journey source: `c2d6c4d1852adf8d945cebecc288a06059ef4551`.
+  Review corrections were reinstalled and reloaded at
+  `9ec6714c1f9cfaad0cd58f5c17f5b757cf071234`.
 - Actual VS Code Server registered the packaged panel version 0.2.0 using its
   attached remote CLI. Reload also exercised the installer's already-registered
   path. Tests using a mock CLI are separate evidence.
@@ -26,6 +28,8 @@ No solutions branch was read and no exercise was solved.
 | New lesson entries | Opened 03 Spool, 04 Material and 05 Bad input using disposable position fixtures; purpose, task, paths and real stub failures agreed | Passed |
 | Learner-authored empty group | At 03.5, no consume tests existed; panel requested at least three, without awarding completion/red evidence; hint button revealed the state-transition hint | Passed |
 | Historical completion | Seeded historical done for an unchanged failing stub; panel said Completed earlier / Latest check failing and retained history | Passed |
+| Revised count | Real engine projected a labeled synthetic report of three green enclosure cases with earlier completion; installed panel showed More tests requested and kept Next | Passed, synthetic report |
+| Revisited reading | Real engine projected a labeled synthetic green reading report; installed panel showed Passing without intentional-red copy | Passed, synthetic report |
 | Ending and review | Seeded all 24 Python completions; five finite receipts appeared, 06–10 remained explicitly unguided; terminal button and documented back command reopened a finished step | Passed |
 | Reload | Reloaded installed candidate; completed-route view and receipts remained consistent | Passed |
 | Language isolation | With 24 seeded Python completions, adding TypeScript showed 24/48 and its first reading step remained unfinished | Passed |
@@ -48,6 +52,13 @@ Historical completion fixture against unchanged failing code (c2d6c4d):
 
 ![Completed earlier, latest check failing](evidence/first-five-history.png)
 
+Review-correction display fixtures at `9ec6714` (synthetic reports, not solved
+exercises or learner outcomes):
+
+![Earlier completion with more tests requested](evidence/first-five-more-tests.png)
+
+![Revisited reading step with green results](evidence/first-five-reading-green.png)
+
 ## Automated checks
 
 - 164 guide tests pass on Windows (five platform skips). The accidental
@@ -63,7 +74,7 @@ Historical completion fixture against unchanged failing code (c2d6c4d):
   before the final selector regression was added. Subsequent exact-source CI
   reruns cover that additional regression.
 - Python lint/format and TypeScript checking pass locally. The exact-source
-  [CI lint job](https://github.com/cdracars/measure-twice/actions/runs/48715502045)
+  [CI lint job at 9ec6714](https://github.com/cdracars/measure-twice/actions/runs/48717977938)
   passes, including structure, guide/panel/installer tests, PHP syntax and Rust
   lint/format. Existing exercise jobs fail on intentional unsolved TODOs; they
   were not weakened.
