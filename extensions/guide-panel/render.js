@@ -80,32 +80,15 @@ function checklistStateKey(state) {
   return `fallback:${lessonNum}.${stepNum}|${lang}`;
 }
 
-// Resolve the live check status honestly, preferring the engine's explicit
-// additive `step.check_status` field and degrading gracefully on older state.
+// Python owns the check status. Older state can still be displayed, but the
+// panel cannot infer a successful check from test counts or notice wording.
 function resolveCheckStatus(state) {
+  if (!state || state.status === "testing") return "testing";
   const step = state && state.step && typeof state.step === "object" ? state.step : null;
   if (step && typeof step.check_status === "string" && CHECK_STATUSES.has(step.check_status)) {
     return step.check_status;
   }
-  if (!state || state.status === "testing" || !state.results) {
-    return "testing";
-  }
-  const r = state.results;
-  const tests = Array.isArray(r.tests) ? r.tests : [];
-  if (r.ran === false || (tests.length === 0 && r.tone === "bad")) {
-    return "unavailable";
-  }
-  if (step && step.kind === "read") {
-    if (tests.length > 0 && tests.every((t) => t.passed)) return "passing";
-    return "reading";
-  }
-  if (tests.length > 0 && tests.every((t) => t.passed) && r.tone !== "bad") {
-    return "passing";
-  }
-  if (tests.length === 0 && r.ran) {
-    return "passing";
-  }
-  return "failing";
+  return "unavailable";
 }
 
 function resolvePurpose(state) {
@@ -400,8 +383,8 @@ function resultsSection(state, checkStatus) {
   const header =
     `<div class="section-head"><h3>Tests</h3>${checkStatusPill(checkStatus)}</div>`;
 
-  const r = state.results;
-  if (checkStatus === "testing" || !r) {
+  const r = state.results || {};
+  if (checkStatus === "testing") {
     return (
       `<section class="section tests-section" aria-live="polite">` +
       `${header}<p class="muted">Running the tests…</p>` +

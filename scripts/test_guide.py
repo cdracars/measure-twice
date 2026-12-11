@@ -176,21 +176,23 @@ class CompleteTest(unittest.TestCase):
     passing = tuple(TestResult(f"needs enclosure {n}", True) for n in range(3))
     failing = tuple(TestResult(f"needs enclosure {n}", False) for n in range(3))
 
-    def tests_first(self) -> Exercise:
+    def make_tests_first(self) -> Exercise:
         return exercise(kind="tests-first", tests=("enclosure",), min_tests=3)
 
     def test_a_check_exercise_is_complete_when_its_tests_pass(self):
         self.assertTrue(guide.is_complete(exercise(), guide.evaluate(exercise(), RESULTS), False))
 
     def test_tests_first_needs_to_have_seen_the_tests_fail(self):
-        evaluation = guide.evaluate(self.tests_first(), list(self.passing))
-        self.assertFalse(guide.is_complete(self.tests_first(), evaluation, seen_red=False))
-        self.assertTrue(guide.is_complete(self.tests_first(), evaluation, seen_red=True))
+        evaluation = guide.evaluate(self.make_tests_first(), list(self.passing))
+        self.assertFalse(guide.is_complete(self.make_tests_first(), evaluation, seen_red=False))
+        self.assertTrue(guide.is_complete(self.make_tests_first(), evaluation, seen_red=True))
 
     def test_red_counts_only_with_enough_tests(self):
-        self.assertTrue(guide.counts_as_red(guide.evaluate(self.tests_first(), list(self.failing))))
+        self.assertTrue(
+            guide.counts_as_red(guide.evaluate(self.make_tests_first(), list(self.failing)))
+        )
         too_few = [TestResult("needs enclosure", False)]
-        self.assertFalse(guide.counts_as_red(guide.evaluate(self.tests_first(), too_few)))
+        self.assertFalse(guide.counts_as_red(guide.evaluate(self.make_tests_first(), too_few)))
 
     def test_a_confirm_exercise_is_never_complete_on_its_own(self):
         confirm = exercise(kind="confirm", tests="all")

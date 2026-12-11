@@ -1730,6 +1730,9 @@ def confirm(
             return run
     else:
         run = last or Run(False, "", "")
+        if run.error:
+            print(run.text)
+            return run
     progress.done.add(key)
     progress.at = key
     progress.save(PROGRESS_FILE)

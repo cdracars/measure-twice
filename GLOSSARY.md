@@ -53,6 +53,28 @@ the first idea of domain modeling. Add terms as lessons introduce them.
 
 ## Course
 
+**Closed type**
+: A choice restricted to a declared set of values. Lesson 04's material can
+  be PLA, PETG, ABS or TPU; an unknown outside name must be handled before it
+  becomes one of those values.
+
+**Encapsulation**
+: Keeping an object's state behind operations that protect its rules. A
+  spool exposes its remaining grams for reading and changes them through
+  `consume`, rather than allowing callers to overwrite the balance.
+
+**Errors as values**
+: Reporting an operation's success or failure as its result. In lesson 05,
+  the caller inspects that result before using a parsed weight or material.
+
+**Exception**
+: A failure that travels up the call stack until a caller catches it. Lesson
+  05 compares this with returning an error as a value.
+
+**Mutation**
+: A change to an existing object's state. Consuming filament changes the
+  same spool's remaining grams, so a later job sees the new balance.
+
 **ADR (architecture decision record)**
 : A short document recording one decision, its context, and its
   consequences. Lives in `docs/adr/`.

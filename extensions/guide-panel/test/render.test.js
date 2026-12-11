@@ -69,6 +69,7 @@ function state(overrides = {}) {
       of: 5,
       title: "Read your teammate's tests",
       kind: "read",
+      check_status: "reading",
       intro: "This lesson teaches TDD.\n\nThe setup: a teammate wrote tests.",
       task: "Before any code, read the tests\nyou've been handed.",
       next: "Next: open lessons/01-filament-math/php/test.php. No code yet.",
@@ -545,17 +546,19 @@ test("checklistStateKey tracks engine step.key and language rather than heading 
   assert.notEqual(barePhp, bareRust);
 });
 
-test("resolveCheckStatus respects explicit check_status and infers safely on legacy states", () => {
+test("resolveCheckStatus uses engine status and never grades a legacy report", () => {
   assert.equal(resolveCheckStatus(state({ step: { ...state().step, check_status: "unavailable" } })), "unavailable");
   assert.equal(resolveCheckStatus(state({ step: { ...state().step, check_status: "reading" } })), "reading");
   assert.equal(resolveCheckStatus(state({ step: { ...state().step, check_status: "passing" } })), "passing");
   assert.equal(resolveCheckStatus(state({ step: { ...state().step, check_status: "failing" } })), "failing");
   assert.equal(resolveCheckStatus(state({ step: { ...state().step, check_status: "testing" } })), "testing");
-  // Legacy inference
+  // A legacy report never supplies the missing authoritative status.
   assert.equal(resolveCheckStatus(state()), "reading");
+  assert.equal(resolveCheckStatus(state({ step: { ...state().step, check_status: undefined },
+    results: { ran: true, tests: [{ name: "a", passed: true }], tone: "good" } })), "unavailable");
   assert.equal(resolveCheckStatus(state({ status: "testing", results: null })), "testing");
   assert.equal(
-    resolveCheckStatus(state({ step: { ...state().step, kind: "check" }, results: { ran: false, tests: [], tone: "bad" } })),
+    resolveCheckStatus(state({ step: { ...state().step, kind: "check", check_status: undefined }, results: { ran: false, tests: [], tone: "bad" } })),
     "unavailable",
   );
 });

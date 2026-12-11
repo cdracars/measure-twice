@@ -49,10 +49,7 @@ number — including "nan", "inf", "0x10", and "1_000".
 """
 tests = "all"
 exclude = [
-    "available works",
-    "what is left works",
-    "more than is left is refused",
-    "leaves the spool unchanged",
+    "consum",
     "accepts pla",
     "material",
 ]
@@ -70,12 +67,7 @@ Make the Spool.consume tests pass. Close lesson 03's open promise: when a job
 asks for more grams than remain, report NotEnoughFilament and leave the spool's
 remaining grams unchanged.
 """
-tests = [
-    "available works",
-    "what is left works",
-    "more than is left is refused",
-    "leaves the spool unchanged",
-]
+tests = ["consum"]
 learned = "checking preconditions before mutating state so failed operations leave objects unchanged"
 hints = [
     "Compare requested grams against remaining grams before touching the stored field. If you subtracted first, catching the error would leave a corrupted balance behind.",
@@ -98,24 +90,7 @@ The guide counts matching tests and checks for an intended failing run first;
 it cannot verify that your tests try distinct inputs, so check your coverage
 yourself. Once they fail on the stub, implement parse_material.
 """
-tests = "all"
-exclude = [
-    "parse grams",
-    "every grams error",
-    "accepted",
-    "rejected",
-    "250",
-    "12.5",
-    "40g",
-    "\"0\"",
-    "as empty",
-    "as not a number",
-    "as negative",
-    "available works",
-    "what is left works",
-    "more than is left is refused",
-    "leaves the spool unchanged",
-]
+tests = ["material", "accepts pla"]
 min_tests = 4
 learned = "testing boundary parsing into a closed type before writing the parser"
 hints = [

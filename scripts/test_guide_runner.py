@@ -396,6 +396,14 @@ class NextFlowTest(CourseCase):
         self.assertEqual("03.2:python", Progress.load(guide.PROGRESS_FILE).at)
         self.assertIn("./scripts/guide next", output.getvalue())
 
+    def test_read_confirmation_does_not_overwrite_a_runner_error(self):
+        broken = RunReport([], "missing", None, guide.runner_error("runner.missing"))
+        progress = Progress(languages=["python"])
+        published, _ = self.drive(progress, ["d"], broken)
+        self.assertEqual(set(), progress.done)
+        self.assertEqual("unavailable", published[-2]["step"]["check_status"])
+        self.assertFalse(published[-2]["step"]["done"])
+
     def test_hints_and_completion_belong_to_one_language(self):
         progress = Progress(languages=["python", "ts"], done={"03.1:python"})
         exercise = self.steps[0]
