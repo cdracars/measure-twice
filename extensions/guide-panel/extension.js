@@ -207,10 +207,19 @@ class GuidePanel {
     --mt-accent: var(--vscode-textLink-foreground, #3794ff);
     --mt-focus: var(--vscode-focusBorder, #007fd4);
   }
+  /* VS Code's test-icon green is too pale for small text on a light surface. */
+  body.vscode-light {
+    --mt-pass: #146c43;
+    --mt-fail: #b42318;
+    --mt-warn: #8b5a00;
+  }
   body.vscode-high-contrast,
   body.vscode-high-contrast-light {
     --mt-rule: var(--vscode-contrastBorder, currentColor);
     --mt-folio: transparent;
+    --mt-pass: var(--vscode-foreground);
+    --mt-fail: var(--vscode-foreground);
+    --mt-warn: var(--vscode-foreground);
   }
   *, *::before, *::after { box-sizing: border-box; }
   body {

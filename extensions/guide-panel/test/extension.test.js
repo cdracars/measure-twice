@@ -486,6 +486,22 @@ test("webview document enforces strict CSP, accessibility, reduced motion, theme
   assert.doesNotMatch(doc, /@import\b|@font-face\b|\burl\(/i);
 });
 
+test("small semantic text remains legible against a light notebook surface", async () => {
+  const fake = fakeVscode(course());
+  activate(fake);
+  const view = show(fake);
+  await settle();
+  const css = view.webview.html.match(/body\.vscode-light\s*\{([^}]+)\}/)[1];
+  const colors = [...css.matchAll(/#[0-9a-f]{6}/gi)];
+  assert.equal(colors.length, 3);
+  for (const color of colors) {
+    const channels = color[0].slice(1).match(/../g).map((hex) => parseInt(hex, 16) / 255);
+    const linear = channels.map((c) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const luminance = linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+    assert.ok(1.05 / (luminance + 0.05) >= 4.5, `${color[0]} lacks small-text contrast`);
+  }
+});
+
 test("real activation renders additive contract transitions: reading, passing completion, historical-done drift, and all-done", async () => {
   const shellPid = process.pid;
   const terminal = fakeTerminal(TERMINAL_NAME, shellPid);
