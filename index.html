@@ -7,22 +7,30 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>The job that shouldn't start · Measure Twice</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+  <script src="theme.js?v=graphics-2"></script>
+  <link rel="stylesheet" href="style.css?v=graphics-2">
+  <script type="module" src="app.js?v=graphics-2"></script>
 </head>
 <body>
   <a class="skip" href="#mission">Skip to the mission</a>
   <header class="site-header">
     <a class="brand" href="./" aria-label="Measure Twice, restart opening mission"><span aria-hidden="true">▥</span> Measure Twice</a>
     <span>A short workshop mission</span>
+    <label for="theme-select"><span class="theme-label">Theme</span> <select id="theme-select" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
     <button id="restart" class="text-button" type="button">Start over</button>
   </header>
   <main>
     <div class="intro">
+      <div class="intro-copy">
       <p class="location">Jig workshop / Inventory bench</p>
       <h1>Green tests.<br>Empty spool.</h1>
       <p>A job slipped through with too little filament. The test suite says everything is fine. Can you find what it missed?</p>
-      <p class="entry-note">No setup or account. Read a little code, add a case, try a repair.</p>
+      <p class="entry-note">No setup or account.<span class="entry-detail"> Read a little code, add a case, try a repair.</span></p>
+      </div>
+      <figure class="workshop-art">
+        <img src="assets/workshop-v1.webp" width="900" height="600" alt="" decoding="async" fetchpriority="low">
+        <figcaption>A little workshop. Real decisions.</figcaption>
+      </figure>
     </div>
     <div class="workbench">
       <aside class="bench" aria-label="Workshop and code under review">
@@ -39,9 +47,17 @@
             <circle cx="110" cy="85" r="35" class="flange"/>
             <circle cx="110" cy="85" r="13" class="hub"/>
             <path d="M163 58q34 12 30 48" class="thread"/>
+            <g class="spool-fasteners" fill="currentColor" aria-hidden="true">
+              <circle cx="110" cy="31" r="3"/><circle cx="164" cy="85" r="3"/>
+              <circle cx="110" cy="139" r="3"/><circle cx="56" cy="85" r="3"/>
+            </g>
           </svg>
           <div class="stock"><strong id="stock">100 g</strong><span id="stock-caption">on the spool</span></div>
           <div class="job-ticket"><span>Queued job</span><strong id="job-weight">120 g</strong><span>Printer bracket</span></div>
+          <div id="scene-status" class="scene-status">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path id="scene-status-mark" d="M12 7v5l3 2"/></svg>
+            <span id="scene-status-text">Waiting for your prediction</span>
+          </div>
         </div>
         <p id="scene-result" class="scene-result">Enough filament? That is the rule this code is supposed to protect.</p>
         <details class="requirement" open>
@@ -59,8 +75,7 @@
         <section data-stage="0">
           <p class="stage-number">First, read the rule</p>
           <h2 tabindex="-1">Would this job start?</h2>
-          <p>There are <b>100 g</b> left. The queued job needs <b>120 g</b>. Both existing tests pass.</p>
-          <p>Predict what the <em>current code</em> will do, even if that breaks the workshop rule.</p>
+          <p><b>100 g</b> left, a <b>120 g</b> job, and two passing tests. What will the <em>current code</em> do?</p>
           <pre class="mobile-code" tabindex="0" aria-label="JavaScript code under review"><code id="mobile-code"></code></pre>
           <form id="prediction-form">
             <fieldset><legend>Your prediction</legend>
