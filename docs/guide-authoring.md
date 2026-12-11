@@ -27,7 +27,9 @@ cases, not class/describe headings. Prefer positive function-specific phrases;
 broad exclusions such as `"accepted"` can hide legitimate learner tests. Test
 the selection against natural new case names as well as the shipped suite.
 
-For a group with **no shipped tests**, declare the exception explicitly:
+When required test-name groups are **learner-authored**, declare the exception
+explicitly. A group may start empty (lesson 03), or with one shipped example
+whose name differs from the names requested for the learner's cases (lesson 05):
 
 ```toml
 kind = "tests-first"
@@ -36,7 +38,7 @@ tests = ["consum"]
 min_tests = 3
 ```
 
-Only `verify --structure` permits that declared group to have no matches yet.
+Only `verify --structure` permits those declared phrases to have no matches yet.
 It still checks guide schema, file paths and runner completion. Full verification
 requires enough real passing tests. A numerical threshold cannot establish
 distinct cases or good assertions; state the cases and ask the learner to review

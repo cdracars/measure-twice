@@ -78,6 +78,7 @@ hints = [
 [[exercise]]
 title = "Test first: parse_material"
 kind = "tests-first"
+learner_tests = true # Python/TS only ship "accepts PLA"; learners name the remaining cases.
 task = """
 parse_material (parseMaterial) starts with one PLA test. Before writing its
 code, add at least three more separate test functions (four or more in total)

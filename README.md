@@ -317,9 +317,11 @@ GLOSSARY.md          workshop and course vocabulary
 docs/adr/            decisions about how this course is built, and why
 ```
 
-## License
+## Course authors
 
 Course authors: see [Authoring a guided lesson](docs/guide-authoring.md) for
 selection rules, progress compatibility and acceptance checks.
+
+## License
 
 [MIT](LICENSE)

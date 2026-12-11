@@ -206,7 +206,7 @@ class Exercise:
     learned: str = ""
     files: dict[str, dict[str, str]] = field(default_factory=dict, compare=False)
     purpose: str = ""  # one line on why the lesson matters
-    learner_tests: bool = False  # the learner writes every test of this step
+    learner_tests: bool = False  # required test-name groups may be learner-authored
 
     @property
     def key(self) -> str:
@@ -1803,7 +1803,8 @@ def verify(exercises: list[Exercise], structure_only: bool) -> int:
             if tests.error:
                 problems.append(f"{where}: {tests.error.label} {tests.error.message}")
                 continue
-            # On main, a step whose tests the learner writes has none yet.
+            # Required learner-authored names may not exist yet, even when a
+            # separate starter example already matches another phrase.
             if structure_only and exercise.learner_tests:
                 continue
             if exercise.tests != "all":
