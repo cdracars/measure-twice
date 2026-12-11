@@ -11,3 +11,4 @@ vendor/
 .vscode/settings.json
 .guide-state.json
 .guide-state.tmp
+.local/pilot/

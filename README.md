@@ -332,6 +332,10 @@ docs/adr/            decisions about how this course is built, and why
 
 ## Course authors
 
+Before expanding the mission, use the [learner baseline pilot kit](docs/pilot/README.md):
+an independent checkpoint, facilitator protocol and empty results templates.
+It adds no analytics and contains no completed participant research.
+
 Course authors: see [Authoring a guided lesson](docs/guide-authoring.md) for
 selection rules, progress compatibility and acceptance checks.
 
