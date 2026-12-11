@@ -81,4 +81,3 @@ parent verified corrections, not an independent second Gemini review.
 Gemini observed live OS switching and reported no dark text contrast failures;
 this is not a complete accessibility, Safari/Firefox or physical-device audit.
 No claim about measured learner engagement or mastery is made.
-
