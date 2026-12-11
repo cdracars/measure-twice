@@ -6,6 +6,36 @@ import guide
 
 
 class LessonSelectionTest(unittest.TestCase):
+    def test_earlier_enclosure_completion_with_three_green_tests_is_not_failing(self):
+        exercise = next(e for e in guide.load_exercises(guide.ROOT) if e.key == "02.2")
+        results = [guide.TestResult(f"test_enclosure_case_{i}", True) for i in range(3)]
+        evaluation = guide.evaluate(exercise, results)
+        run = guide.Run(False, "", "", evaluation, True)
+        key = guide.step_key(exercise, "python")
+        progress = guide.Progress(languages=["python"], done={key}, seen_red={key})
+        state = guide.panel_state(exercise, "python", progress, [exercise], run, False)
+        self.assertTrue(state["step"]["done"])
+        self.assertEqual("needs-tests", state["step"]["check_status"])
+        self.assertEqual(3, state["results"]["passing"])
+        self.assertFalse(state["results"]["failing"])
+        self.assertIn("earlier completion is kept", state["results"]["notice"])
+        self.assertNotIn("aren't passing", state["results"]["notice"])
+        self.assertIn(key, progress.done)
+
+    def test_revisited_reading_step_with_green_tests_reports_passing(self):
+        exercise = guide.load_exercises(guide.ROOT)[0]
+        evaluation = guide.evaluate(exercise, [guide.TestResult("example", True)])
+        run = guide.Run(False, "", "", evaluation, False)
+        self.assertEqual("passing", guide.check_status(exercise, run))
+
+    def test_empty_learner_group_requests_tests_without_recording_red(self):
+        exercise = next(e for e in guide.load_exercises(guide.ROOT) if e.key == "03.5")
+        evaluation = guide.evaluate(exercise, [])
+        run = guide.Run(False, "", "", evaluation, False)
+        self.assertEqual("needs-tests", guide.check_status(exercise, run))
+        self.assertFalse(guide.counts_as_red(evaluation))
+        self.assertFalse(guide.is_complete(exercise, evaluation, False))
+
     def test_boundary_verdict_names_do_not_disappear_or_leak_into_range_checks(self):
         exercises = guide.load_exercises(guide.ROOT)
         ranges, enclosure, verdict = [e for e in exercises if e.lesson == "04-material"][1:4]

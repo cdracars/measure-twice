@@ -990,6 +990,11 @@ def next_action(
     """What to do right now, in one line: which file to change, and that saving re-runs."""
     if done:
         move_on = 'click "Next step"' if panel else "press n, then Enter,"
+        if status == "needs-tests":
+            return (
+                "Next: your earlier completion is kept. The current guide requests more tests."
+                f" Add them and save, or {move_on} to move on."
+            )
         if status in ("failing", "unavailable"):
             return (
                 "Next: this step stays recorded as done, but its check isn't passing now."
@@ -1089,7 +1094,7 @@ def step_notice(
 ) -> tuple[str, str]:
     """What the test results mean for this step, and how it reads: bad, good or quiet."""
     passing = evaluation.passed and evaluation.enough
-    if done and exercise.kind != "read" and not passing:
+    if done and exercise.kind != "read" and evaluation.enough and not passing:
         return "bad", (
             "You finished this step before, so it stays done, but its tests aren't passing now."
         )
@@ -1101,14 +1106,16 @@ def step_notice(
         action = 'click "Full test output"' if panel else "press o"
         return "bad", f"No tests for this step ran: {action} to see why."
     if not evaluation.enough:
-        return "bad", (
-            f"Found {len(evaluation.selected)} test(s) for this step;"
+        history = "Your earlier completion is kept. " if done else ""
+        return "quiet", (
+            history + f"Found {len(evaluation.selected)} test(s) for this step;"
             f" write at least {exercise.min_tests}."
         )
     if exercise.kind == "tests-first" and evaluation.passed and not seen_red:
         return "bad", (
-            "These pass, but I never saw them fail. Break the code on purpose,"
-            " save, watch the tests go red, then fix it."
+            "These pass, but I haven't observed a failing run for this group."
+            " Check each new test reaches the intended behavior; inspect its failure"
+            " before implementing it. A failing run alone doesn't establish that."
         )
     if exercise.kind == "confirm" and evaluation.passed and not done:
         action = 'click "Done with this step"' if panel else "press d"
@@ -1137,7 +1144,9 @@ def error_report(error: RunnerError) -> str:
 
 
 def finished(exercise: Exercise, next_step: Step | None, status: str | None = None) -> str:
-    if status in ("failing", "unavailable"):
+    if status == "needs-tests":
+        lines = [bold(f"Recorded as done earlier: {exercise.title} (more tests requested)")]
+    elif status in ("failing", "unavailable"):
         lines = [bold(f"Recorded as done earlier: {exercise.title} (not passing right now)")]
     else:
         lines = [green(bold(f"✓ Done: {exercise.title}"))]
@@ -1178,9 +1187,13 @@ def check_status(exercise: Exercise, run: Run | None) -> str:
         return "unavailable"
     if run is None or run.evaluation is None:
         return "testing"
+    if run.evaluation.passed and run.evaluation.enough:
+        return "passing"
     if exercise.kind == "read":
         return "reading"  # its failures are meant to be there
-    return "passing" if run.evaluation.passed and run.evaluation.enough else "failing"
+    if not run.evaluation.enough:
+        return "needs-tests"
+    return "failing"
 
 
 def check_step(exercise: Exercise, language: str, progress: Progress) -> Run:

@@ -274,6 +274,31 @@ test("historical done with latest failing check is shown honestly without a fals
   assert.match(html, /TODO: implement filament_grams/);
 });
 
+test("historical completion with passing tests below a new count retains honest feedback", () => {
+  const html = render(state({
+    step: { ...state().step, done: true, kind: "tests-first", check_status: "needs-tests" },
+    results: { ran: true, passing: 3, failing: [], tests: [
+      { name: "enclosure case", passed: true, message: "" },
+    ], notice: "Found 3 tests; write at least 5.", tone: "quiet" },
+  }));
+  assert.match(html, /Completed earlier/);
+  assert.match(html, /More tests requested/);
+  assert.match(html, /earlier completion is kept/);
+  assert.doesNotMatch(html, /Latest check failing|latest check failed/);
+  assert.match(html, /data-action="key" data-value="n"/);
+});
+
+test("revisited reading step with passing status does not claim red tests", () => {
+  const html = render(state({
+    step: { ...state().step, done: true, kind: "read", check_status: "passing" },
+    results: { ran: true, passing: 1, failing: [], tests: [
+      { name: "example", passed: true, message: "" },
+    ], notice: "", tone: "quiet" },
+  }));
+  assert.match(html, /status-pill--passing/);
+  assert.doesNotMatch(html, /stay red on purpose|Intentional red/);
+});
+
 test("historical done with unavailable latest check shows honest unavailable status", () => {
   const html = render(
     state({

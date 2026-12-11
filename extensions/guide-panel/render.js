@@ -10,7 +10,7 @@ const LANGUAGES = [
   ["rust", "Rust"],
 ];
 
-const CHECK_STATUSES = new Set(["passing", "failing", "unavailable", "testing", "reading"]);
+const CHECK_STATUSES = new Set(["passing", "failing", "needs-tests", "unavailable", "testing", "reading"]);
 const VALID_TONES = new Set(["good", "bad", "quiet"]);
 
 // Minimal inline SVG echoing media/icon.svg (a graduated ruler). Zero network requests.
@@ -277,6 +277,16 @@ function completionSheet(state, checkStatus) {
 
   const nextButton = `<div class="row sheet-actions">${button("Next step →", "key", "n")}</div>`;
 
+  if (checkStatus === "needs-tests") {
+    return (
+      `<section class="sheet sheet--testing" aria-live="polite">` +
+      `<div class="sheet-head"><p class="sheet-title"><b>Completed earlier</b></p>` +
+      `<span class="status-pill status-pill--testing">More tests requested</span></div>` +
+      `<p class="sheet-note">Your earlier completion is kept. The current guide requests more tests; the results below show whether the existing tests pass.</p>` +
+      learnedHtml + nextUpHtml + nextButton + `</section>`
+    );
+  }
+
   if (checkStatus === "failing") {
     return (
       `<section class="sheet sheet--drift" aria-live="polite">` +
@@ -353,6 +363,8 @@ function checkStatusPill(checkStatus) {
       return '<span class="status-pill status-pill--passing">Passing</span>';
     case "failing":
       return '<span class="status-pill status-pill--failing">Failing</span>';
+    case "needs-tests":
+      return '<span class="status-pill status-pill--testing">More tests requested</span>';
     case "unavailable":
       return '<span class="status-pill status-pill--unavailable">Check unavailable</span>';
     case "reading":

@@ -26,6 +26,17 @@ and hyphens normalize to spaces. `exclude` removes matching names. Select test
 cases, not class/describe headings. Prefer positive function-specific phrases;
 broad exclusions such as `"accepted"` can hide legitimate learner tests. Test
 the selection against natural new case names as well as the shipped suite.
+Names outside that contract can land in another group; the guide cannot infer
+which function an arbitrary test exercises. State the required naming rule.
+
+A red observation means an adequately sized selected group had a failing run.
+It does not establish that each newly added test failed, or failed for the right
+reason: a starter failure or a typo can supply the red. Ask learners to inspect
+their own new failures. Do not describe this as enforced test-first reasoning.
+
+Keep historical completion separate from current results. `needs-tests` means
+the selected group is below the current threshold, including an older completed
+step revisited after requirements change; it must not claim passing tests fail.
 
 When required test-name groups are **learner-authored**, declare the exception
 explicitly. A group may start empty (lesson 03), or with one shipped example

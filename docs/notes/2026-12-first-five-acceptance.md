@@ -50,9 +50,9 @@ Historical completion fixture against unchanged failing code (c2d6c4d):
 
 ## Automated checks
 
-- 161 guide tests pass on Windows (five platform skips). The accidental
+- 164 guide tests pass on Windows (five platform skips). The accidental
   collection of a helper as a test was removed, eliminating its old warning.
-- 47 panel tests pass, including real activation/state-to-view execution with
+- 49 panel tests pass, including real activation/state-to-view execution with
   a stand-in VS Code API and execution of the inline checklist/disclosure script.
 - 11 installer/package tests pass on WSL. These mock CLI lifecycle failures;
   real installation is separately covered above.
@@ -84,9 +84,25 @@ future reordering requires migration.
 
 ## Spec
 
-The independent Antigravity review failed on quota before returning findings.
-It is **not a passing review**. Approval to move that failed seat to Claude was
-requested; the candidate remains a draft pending that independent review.
+The Antigravity review failed on quota and is not a passing review. With Cody's
+approval, a fresh Claude Sonnet review examined `5f9d6be..1dfe01a`. It found no
+hard blocker, but requested correction of misleading feedback for old lesson
+02 completions with three passing tests. The engine now emits `needs-tests`,
+retains history and navigation, and displays the current count without claiming
+the tests fail. A revisited reading step with green tests now reports passing.
+Engine and renderer regressions cover both cases and an empty learner group.
+
+The review also identified the limits of the red observation: a failing starter
+can satisfy it even if newly added tests pass. Lesson 04/05 instructions and the
+authoring reference now state that explicitly and ask learners to inspect each
+new failure. Test grouping still requires the documented function-name marker;
+unprefixed names cannot reliably be assigned to a function. This is a known
+authoring contract, not semantic coverage analysis.
+
+The reviewer used source inspection and two small repros, not a full suite or
+browser rerun. The real browser viewport was 1280×800 with a 297 CSS-pixel guide
+sidebar. Terminal Done/Next/quit/resume transitions have regression coverage;
+the browser evidence does not establish a complete keyboard-only learner run.
 
 ## Limits
 

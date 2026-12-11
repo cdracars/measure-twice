@@ -96,9 +96,10 @@ each new test's name so the guide groups them cleanly) before writing
 material, and empty input.
 
 Save and watch your new tests fail on the stub first: seeing that intended
-failure checks that they reach `parse_material`. (The guide counts matching
-tests and checks for a failing run; verifying that your cases cover distinct
-inputs is up to you.)
+failure helps you check that they reach `parse_material`. The guide only
+observes a failing run for the group, which an existing starter failure can
+satisfy. Inspect each new test's failure message yourself and check that your
+cases cover distinct inputs.
 
 ## How to work through it
 

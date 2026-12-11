@@ -32,6 +32,9 @@ files must point to those exact existing files. No new binary assets are needed.
   recorded activity, not mastery. No XP, streak penalties, accounts or backend.
 - Derive any visible lesson receipts from existing completion; add no reward
   persistence. Existing progress and language distinctions must survive.
+- Lesson 02's enclosure practice now requests five cases (four materials and an
+  unknown). Earlier three-test completion stays recorded and navigable; show
+  "More tests requested" separately from the existing tests' pass/fail results.
 
 ## Acceptance
 

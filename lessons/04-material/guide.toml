@@ -81,9 +81,10 @@ min, at max, and one degree above max — across at least two materials. Name
 each new test after the material and expected result, including "verdict" in
 its name (for example "PLA minimum verdict is OK"), so the guide groups it here.
 
-The guide counts matching tests and checks for an intended failing run first;
-it cannot verify that your temperatures sit on real edges, so pick your
-boundary numbers deliberately. Watch them fail, then implement nozzle_verdict.
+The guide counts matching tests and observes a failing run for the group.
+An existing starter failure can satisfy that observation; it cannot check that
+each new test fails for the intended reason or uses a real boundary. Inspect
+each new test's failure yourself, then implement nozzle_verdict.
 """
 tests = ["verdict", "in the middle of its range"]
 min_tests = 5

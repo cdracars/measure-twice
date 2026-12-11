@@ -87,9 +87,10 @@ or "Abs"), surrounding spaces (" petg "), an unknown material ("Nylon"), and
 empty input (""). Put "material" in each new test's name so step 2 stays
 separate.
 
-The guide counts matching tests and checks for an intended failing run first;
-it cannot verify that your tests try distinct inputs, so check your coverage
-yourself. Once they fail on the stub, implement parse_material.
+The guide counts matching tests and observes a failing run for the group.
+An existing starter failure can satisfy that observation; it cannot check that
+each new test fails for the intended reason or tries a distinct input. Inspect
+each new test's failure yourself, then implement parse_material.
 """
 tests = ["material", "accepts pla"]
 min_tests = 4

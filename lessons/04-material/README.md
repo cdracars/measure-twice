@@ -77,9 +77,10 @@ after the material and expected result, including `"verdict"` in each new
 name (for example `"PLA minimum verdict is OK"`), so the guide selects it.
 
 Save and watch your new boundary tests fail on the stub first: seeing that
-intended failure checks that they reach `nozzle_verdict`. (The guide counts
-matching tests and checks for a failing run; verifying that your inputs sit on
-the real edges is up to you.)
+intended failure helps you check that they reach `nozzle_verdict`. The guide
+only observes a failing run for the group, which an existing starter failure
+can satisfy. Inspect each new test's failure message yourself and check that
+your inputs sit on the real edges.
 
 Notice what you *don't* need to test any more: unknown materials.
 
