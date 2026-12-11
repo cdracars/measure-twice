@@ -157,6 +157,8 @@ test("finishing every step says so even on legacy state without journey", () => 
   const html = render({ version: 1, status: "all-done" });
   assert.match(html, /finished every guided step/);
   assert.match(html, /\.\/scripts\/check/);
+  assert.match(html, /\.\/scripts\/guide back/);
+  assert.match(html, /data-action="terminal"/);
 });
 
 test("the step shows its course identity, lesson, language, title, intro, task and next line", () => {

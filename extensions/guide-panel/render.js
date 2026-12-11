@@ -473,7 +473,8 @@ function notRunning(state) {
       `<section class="section">` +
       `<h3>Where to continue</h3>` +
       continuation +
-      `<p class="muted">You can return any time with <code>./scripts/guide</code> or check later exercises with <code>./scripts/check</code>.</p>` +
+      `<p class="muted">To revisit a finished step, run <code>./scripts/guide back</code>, then <code>./scripts/guide</code> in the guide's terminal.</p>` +
+      `<div class="row">${button("Show the guide's terminal", "terminal")}</div>` +
       `</section>` +
       `</main>`
     );
