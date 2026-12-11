@@ -1,8 +1,10 @@
 # Curriculum
 
 The plan, not a promise. Lessons are written one at a time and the plan
-changes based on what learners actually find hard. A lesson is listed as
-**ready** only once it exists in `lessons/`.
+changes based on what learners actually find hard. A lesson's exercise and its
+guided support are separate: lessons 01–05 have step-by-step guidance; lessons
+06–10 use their READMEs. Existing **ready** exercise status reflects the authored
+course, not a claim about learning outcomes or a learner's current code.
 
 ## The project: Jig
 
@@ -100,7 +102,7 @@ You learn these by working inside them, not by reading about them:
   ([ADR 0003](docs/adr/0003-realistic-tools-from-stage-2.md))
 - Decisions recorded as ADRs in `docs/adr/`
 - A guide runner that walks learners through each lesson step by step
-  ([ADR 0004](docs/adr/0004-a-guide-runner.md)); lessons 01–02 so far
+  ([ADR 0004](docs/adr/0004-a-guide-runner.md)); lessons 01–05 so far
 - Shared vocabulary in [GLOSSARY.md](GLOSSARY.md)
 - A dev container, so the course opens ready to use in GitHub Codespaces
   ([ADR 0005](docs/adr/0005-a-dev-container.md)), with a guide panel in VS

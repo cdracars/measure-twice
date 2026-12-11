@@ -9,8 +9,9 @@ in **PHP, Python, TypeScript, and Rust** by building **Jig**, a manager for a
 maker's workshop: 3D printers and other machines, the jobs running on them,
 the materials they use up, and a log of what happened.
 
-**Status:** stage 1 (lessons 01–09) and the stage 2 opener (lesson 10) are
-ready; the architecture track grows one lesson at a time. See
+**Start here:** lessons **01–05** have a guided workshop path, from your first
+test to a spool that protects its inventory from bad input. Lessons 06–10
+continue through their READMEs; the architecture track is planned. See
 [CURRICULUM.md](CURRICULUM.md) for the plan.
 
 ## Who it's for
@@ -40,6 +41,20 @@ a stub (a function left for you to write) and a set of failing tests.
 Early lessons give you the tests. Later lessons give you a requirement and
 expect you to write the tests yourself. That progression *is* the TDD
 lesson.
+
+### Your first workshop route
+
+| Lesson | What you'll build | What you'll practise |
+| --- | --- | --- |
+| [01 Filament math](lessons/01-filament-math/README.md) | Length and weight calculations | Reading tests, small functions, red → green → refactor |
+| [02 Nozzle temperature](lessons/02-nozzle-temperature/README.md) | Material and temperature decisions | Boundary values and writing your first tests |
+| [03 Spool](lessons/03-spool/README.md) | A spool that tracks remaining filament | Objects, encapsulation and testing changes in state |
+| [04 Material](lessons/04-material/README.md) | A closed set of materials and verdicts | Types that rule out invalid choices |
+| [05 Bad input](lessons/05-bad-input/README.md) | Parsers and a spool that refuses an oversized job | Errors, strict input and leaving state unchanged on failure |
+
+These are focused exercises building toward Jig, rather than one integrated
+application yet. Work in one language first. Stop at any step; return to the
+same workspace to keep your code, hints and guide position.
 
 ## Setup
 
@@ -203,7 +218,7 @@ stop it opening files, run `./scripts/guide --no-open` or set
 | `e` | Open the file you edit, in `$EDITOR` or VS Code |
 | `r` | Open the lesson README, which explains the problem, in `$EDITOR` or VS Code |
 | `o` | Show the full test output |
-| `d` | Confirm a checklist step, such as a refactor, and go on to the next |
+| `d` | Confirm a checklist step, such as a refactor; read the feedback, then use `n` |
 | `n` | Go to the next step, once this one is done |
 | `b` | Go back a step. Done steps stay done. |
 | `q` | Quit. Your progress is saved. |
@@ -213,8 +228,11 @@ the rest. Some steps make you write the tests yourself, and the guide only
 counts them once it has observed a failing run. That observation helps you
 practise test-first work; it does not prove how the code was written.
 
-Lessons 01 and 02 are guided so far. For the others, follow the lesson README
-as described below.
+Lessons 01–05 are guided. The panel shows your workshop route and a short
+"You practised" note when a step is complete. Recorded completion is your
+history: returning to a step also checks whether its tests pass **now**.
+Hints are available without penalties. For lessons 06–10, follow the lesson
+README as described below.
 
 ## Your first 15 minutes without the guide
 
