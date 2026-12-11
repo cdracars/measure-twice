@@ -612,7 +612,10 @@ class OpenLessonFilesTest(unittest.TestCase):
         self.assertEqual(1, len(self.code_calls()))
 
     def test_the_no_open_flag_turns_it_off(self):
-        with mock.patch.object(guide, "watch", return_value=0) as watch:
+        with (
+            mock.patch.object(guide, "watch", return_value=0) as watch,
+            mock.patch.object(guide, "interactive_supported", return_value=True),
+        ):
             guide.main(["--no-open"])
         self.assertFalse(watch.call_args.args[2])
 
@@ -867,6 +870,30 @@ class PanelStateTest(unittest.TestCase):
         state = self.state(step, self.run_with(step, [TestResult("a", False)]))
         self.assertEqual("quiet", state["results"]["tone"])
         self.assertIn("no code yet", state["results"]["notice"])
+
+    def test_panel_checklists_name_the_done_button_instead_of_a_terminal_key(self):
+        for kind in ("read", "confirm"):
+            with self.subTest(kind=kind):
+                state = self.state(exercise(kind=kind, files=PHP_FILES))
+                self.assertIn('Click "Done with this step"', state["step"]["next"])
+                self.assertNotIn("Press d", state["step"]["next"])
+                self.assertIn('Click "Show a hint"', state["step"]["how_this_works"])
+                self.assertNotIn("Type h", state["step"]["how_this_works"])
+
+    def test_panel_missing_results_name_the_full_output_button(self):
+        step = exercise(files=PHP_FILES)
+        state = self.state(step, self.run_with(step, []))
+        self.assertIn('click "Full test output"', state["results"]["notice"])
+        self.assertNotIn("press o", state["results"]["notice"])
+        self.assertIn("press o", guide.step_notice(step, guide.evaluate(step, []), False)[1])
+
+    def test_panel_passing_checklist_names_the_done_button(self):
+        step = exercise(kind="confirm", tests="all", files=PHP_FILES)
+        results = [TestResult("a", True)]
+        state = self.state(step, self.run_with(step, results))
+        self.assertIn('click "Done with this step"', state["results"]["notice"])
+        self.assertNotIn("press d", state["results"]["notice"])
+        self.assertIn("press d", guide.step_notice(step, guide.evaluate(step, results), False)[1])
 
     def test_it_shows_only_the_hints_already_asked_for(self):
         state = self.state(exercise(files=PHP_FILES), hints=2)

@@ -96,14 +96,18 @@ const LANGUAGES = [
   ["rust", "Rust"],
 ];
 
-// The first run asks which languages, strongest first. The order matters, so
-// the learner clicks them in order; the page's script keeps the list.
+// The first run asks which languages, strongest first. The guide takes each
+// lesson through every chosen language before the next lesson, so one is the
+// recommended start. The order matters, so the learner clicks them in order;
+// the page's script keeps the list.
 function chooseLanguages() {
   return (
     `<h2>Welcome to Measure Twice</h2>` +
-    `<p>Which languages will you work in? Click them in order, <b>strongest ` +
-    `first</b>: start with the one you know best and end with the one you're ` +
-    `newest to. You can choose just one.</p>` +
+    `<p>Which language will you work in? We recommend <b>one: the language you ` +
+    `know best</b>, so each problem is clear before the syntax gets in the way.</p>` +
+    `<p>Each extra language repeats every lesson in that language before the ` +
+    `guide moves on to the next lesson. If you choose more than one, click them ` +
+    `in order, <b>strongest first</b>.</p>` +
     `<div class="row picker">` +
     LANGUAGES.map(([id, name]) => `<button data-pick="${id}">${name}</button>`).join("") +
     `</div>` +
@@ -114,15 +118,34 @@ function chooseLanguages() {
   );
 }
 
+// The guide's machine-readable reason for stopping, when it gives one:
+// { code: "toolchain.check", stage: "startup" }, say. Shown small, for anyone
+// helping the learner or searching the guide's output for the same words.
+function errorDetail(state) {
+  const error = state && state.error;
+  if (!error || typeof error !== "object") return "";
+  const parts = [];
+  if (error.code) parts.push(`<code>${escape(error.code)}</code>`);
+  if (error.stage) parts.push(`during ${escape(error.stage)}`);
+  return parts.length ? `<p class="muted error">Guide error: ${parts.join(" ")}</p>` : "";
+}
+
 function problems(state) {
+  const list = Array.isArray(state.problems) ? state.problems : [];
+  const code = state.error && state.error.code;
+  const lead =
+    !code || code === "toolchain.check"
+      ? "The guide checked your toolchains before starting:"
+      : "The guide stopped before its first step:";
   return (
     `<h2>Something needs fixing first</h2>` +
-    `<p>The guide checked your toolchains before starting:</p>` +
+    `<p>${lead}</p>` +
     `<ul class="failures">` +
-    (state.problems || []).map((p) => `<li><span class="bad">✗</span> ${escape(p)}</li>`).join("") +
+    list.map((p) => `<li><span class="bad">✗</span> ${escape(p)}</li>`).join("") +
     `</ul>` +
-    `<p>Fix these, then start the guide again.</p>` +
-    button("Start the guide", "start")
+    errorDetail(state) +
+    `<p>Fix these, then try again. The guide runs again in its terminal.</p>` +
+    button("Try again", "start")
   );
 }
 

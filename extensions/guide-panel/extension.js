@@ -14,9 +14,21 @@ const { render, LANGUAGES } = require("./render");
 const TERMINAL_NAME = "Measure Twice guide";
 const LANGUAGE_IDS = LANGUAGES.map(([id]) => id);
 
-function readText(file) {
+// The guide writes one of these when it exits. Every other status means a guide
+// should be running, so its process IDs say whether that's still true. A
+// "problems" state has no process IDs: the guide stopped to say what's missing.
+const ENDED = ["stopped", "all-done", "problems"];
+
+function claimsToRun(state) {
+  return Boolean(state) && !ENDED.includes(state.status);
+}
+
+// What the file looked like, so the panel can tell when the guide writes it
+// again. The time as well as the text: a retry that hits the same missing tool
+// writes exactly the same problems.
+function stateStamp(file) {
   try {
-    return fs.readFileSync(file, "utf8");
+    return `${fs.statSync(file).mtimeMs}\n${fs.readFileSync(file, "utf8")}`;
   } catch {
     return "";
   }
@@ -104,15 +116,21 @@ class GuidePanel {
       this.starting = undefined;
       this.refresh();
     }, 30000);
-    this.starting = { from: readText(this.statePath), timer };
+    this.starting = { from: stateStamp(this.statePath), timer };
     this.refresh();
   }
 
+  // A guide that said it was running but whose process is gone left stale state
+  // behind: show it as stopped. Ended states, problems included, show as written.
   state() {
     const state = readState(this.statePath);
-    const live = state && !["stopped", "all-done"].includes(state.status);
-    if (live && !guideIsAlive(state)) return { version: 1, status: "stopped" };
+    if (claimsToRun(state) && !guideIsAlive(state)) return { version: 1, status: "stopped" };
     return state;
+  }
+
+  dispose() {
+    clearTimeout(this.starting && this.starting.timer);
+    this.starting = undefined;
   }
 
   resolveWebviewView(view) {
@@ -125,7 +143,7 @@ class GuidePanel {
   }
 
   refresh() {
-    if (this.starting && readText(this.statePath) !== this.starting.from) {
+    if (this.starting && stateStamp(this.statePath) !== this.starting.from) {
       clearTimeout(this.starting.timer);
       this.starting = undefined;
     }
@@ -143,8 +161,9 @@ class GuidePanel {
     if (action === "trust") {
       await vscode.commands.executeCommand("workbench.trust.manage");
     } else if (action === "choose") {
+      // The panel shows the first step, so the terminal stays in the background.
       const languages = validLanguages(value);
-      if (languages) await this.start(languages, { reveal: true });
+      if (languages) await this.start(languages);
     } else if (action === "open") {
       await vscode.commands.executeCommand("vscode.open", vscode.Uri.file(path.join(this.root, value)));
     } else if (action === "start") {
@@ -291,7 +310,7 @@ async function startGuide(root, languages, { reveal = false } = {}) {
   }
   // A guide we can't find a terminal for (another window, say) still counts:
   // the guide itself refuses to run twice, so don't start a second one.
-  if (state && !["stopped", "all-done"].includes(state.status) && guideIsAlive(state)) {
+  if (claimsToRun(state) && guideIsAlive(state)) {
     vscode.window.showInformationMessage("The guide is already running in another terminal.");
     return false;
   }
@@ -329,6 +348,7 @@ function activate(context) {
     vscode.commands.registerCommand("measureTwice.startGuide", () => panel.start(undefined, { reveal: true })),
     vscode.window.onDidCloseTerminal(() => panel.refresh()),
     vscode.workspace.onDidGrantWorkspaceTrust(() => panel.refresh()),
+    panel,
   );
 
   // Polling is simple and works the same in Codespaces, dev containers and locally.
@@ -348,7 +368,8 @@ function activate(context) {
   // Start the guide when the course opens, so a learner lands on step 1 without
   // typing anything. In Restricted Mode terminals are blocked, so wait for trust.
   // Only on opening: if the learner quits the guide later, the panel offers a
-  // Start button instead of restarting it behind their back.
+  // Start button instead of restarting it behind their back. A missing tool
+  // stays on screen too, until the learner fixes it and clicks Try again.
   const autoStart = async () => {
     const state = panel.state();
     if (state && state.status !== "stopped") return;

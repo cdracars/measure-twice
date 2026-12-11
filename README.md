@@ -26,10 +26,11 @@ No 3D printer needed. Every lesson explains the workshop details it uses.
 
 ## How it works
 
-Each lesson is one problem, usually solved in all four languages. Start with
-the language you know best, so the problem is clear before the syntax gets
-in the way, then do the ones you're learning, with your weakest last. You get a
-stub and a set of failing tests.
+Each lesson is one problem. **Start with just the language you know best**,
+so the problem is clear before the syntax gets in the way. Comparing languages
+is optional. If you select several, the guide repeats each lesson in every
+selected language before moving to the next lesson, strongest first. You get
+a stub (a function left for you to write) and a set of failing tests.
 
 1. **Red:** run the tests, read why they fail.
 2. **Green:** write the simplest code that passes.
@@ -45,30 +46,77 @@ lesson.
 ### The quick way: nothing to install
 
 Open the course in a GitHub Codespace: VS Code in your browser with PHP 8.4,
-Python, Node.js, Rust, Composer and uv already set up.
+Python, Node.js, Rust and Composer set up for you.
 
 > [!NOTE]
 > **The first start is slow.** A new codespace installs four languages'
 > toolchains before it opens, which takes several minutes. The page may sit on
 > "Setting up your codespace" for a while: that's normal, so leave it running.
-> Reopening the same codespace later takes seconds.
+> Reopen the same codespace next time to keep your work and guide progress.
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/cdracars/measure-twice)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/cdracars/measure-twice?quickstart=1)
 
 VS Code may first ask **"Do you trust the authors of the files in this
-folder?"** Choose **Trust Folder & Continue**: the guide runs each lesson's
-tests, and VS Code keeps terminals switched off until you do.
+folder?"** If it does, trust this course folder to continue: the guide runs
+each lesson's tests, and Restricted Mode keeps terminals switched off.
 
 Once it opens, the **Measure Twice** panel in the sidebar asks which
-languages you'll work in, then takes you through each step: what to do, which
+languages you'll work in. Pick **one language, your strongest**, then click
+**Start the guide**. It takes you through each step: what to do, which
 tests pass, and buttons for hints and for opening the files. The guide runs in
 a terminal behind it, re-running your tests every time you save.
 
-The codespace runs on your own GitHub account, not the course's: GitHub's
-"paid for by" notice will show your username. It comes out of your account's
-free monthly Codespaces allowance, and with GitHub's default $0 spending limit
-it stops when that runs out rather than charging you. Stop or delete the
-codespace when you're done to make the allowance last.
+The codespace runs on your own GitHub account, not the course's. Check the
+"paid for by" notice before creating it. Personal accounts include a monthly
+allowance. Without a payment method, usage stops when that allowance runs out;
+with a payment method, review your budgets before starting. See
+[GitHub's Codespaces billing guidance](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces).
+
+### Your first steps in the panel
+
+1. Open the lesson README and tests using the panel's file buttons.
+2. Read the first checklist. **Six failing tests are expected:** the exercise
+   code is deliberately unfinished. They do not mean setup failed.
+3. Click **Done with this step** when you've read the tests.
+4. On **Weight from a length**, open the file to edit, write your code, and
+   save. The guide re-runs the tests. Use **Show a hint** if you're stuck, or
+   **Full test output** to see the details.
+5. When the step passes, click **Next step** when you're ready. You can stop
+   before finishing the lesson.
+
+The panel starts the guide for you. Leave its **Measure Twice guide** terminal
+open; don't start a second copy in another terminal. If a required tool is
+missing, follow the panel's installation advice and then retry from the panel.
+If installation changed PATH, close the old **Measure Twice guide** terminal
+before retrying so the guide starts in a fresh shell.
+
+If the panel itself is missing after setup, open a VS Code terminal in the
+course folder and run `bash .devcontainer/install-guide-panel.sh`. This
+registers the extension through VS Code. If it succeeds but the icon is still
+missing, open the Command Palette and run **Developer: Reload Window**.
+Installer errors include a code, the failing stage and a retry command; keep
+those details if you ask for help. Optional tool/cache warmup warnings do not
+prevent panel installation; retry those commands when that lesson needs them.
+
+### Stop and return without losing your work
+
+**Stop** the codespace between sessions. Use the badge above to resume a
+matching codespace, or choose your existing one at
+[github.com/codespaces](https://github.com/codespaces). If offered a new one,
+check that your original still exists before creating another.
+
+**Deleting a codespace deletes its local files.** Before deleting, commit and
+push your exercise code to your own branch/fork, and download
+`.guide-progress.json` separately if you want to preserve the guide's place,
+hints and completion history. That file is ignored by Git: a code commit
+alone does not back it up. GitHub can also delete inactive codespaces; keep a
+backup before a long break. Stopped codespaces still consume storage allowance.
+
+For a learning branch, run `git switch -c my-work` once before committing.
+Publish it to your own fork when GitHub prompts. Exercise tests run in CI on
+branches other than `main`; unfinished exercises will still fail intentionally.
+
+### A container on your own machine
 
 The same setup runs on your own machine with VS Code's Dev Containers
 extension and Docker: open the folder, then choose *Reopen in Container*. The
@@ -76,7 +124,13 @@ configuration is in `.devcontainer/`.
 
 ### On your own machine
 
-Install the four toolchains:
+For the terminal guide, use macOS, Linux, or **WSL on Windows**, with Git and
+a POSIX shell. On Windows, clone and run inside WSL using its Linux tools;
+Git Bash with native Windows Python cannot operate the interactive guide.
+
+**Python 3.12+ is always needed for the guide.** For a Python-only start, it
+is the only language runtime you need. For another chosen language, install
+that runtime as well; you don't need all four to begin.
 
 | Language | Install | Check |
 | --- | --- | --- |
@@ -91,18 +145,22 @@ Then:
 git clone https://github.com/cdracars/measure-twice
 cd measure-twice
 git switch -c my-work          # keep your answers on your own branch
-./scripts/check 01 rust        # your strongest language: php, python, ts, or rust
-                               # see lesson 01 fail; now make it pass
+./scripts/guide start python   # or your strongest language: php, ts, or rust
+./scripts/guide doctor         # check the selected language's tools
+./scripts/guide                # first read the tests; then write your code
 ```
 
-`npm install` is only needed for the TypeScript type checker (`npm run
-typecheck`). Running the TypeScript tests needs nothing but Node.
+Stage 1 TypeScript tests need only Node. `npm ci` installs the TypeScript
+type checker (`npm run typecheck`) and Vitest, needed for lesson 10.
 
-Stage 1 needs only the four languages. From stage 2, lessons use real test and
-web frameworks and need PHP 8.4.1+; each lesson lists what to install. See
+Stage 1 uses each chosen language's built-in test tools. From stage 2,
+lessons use real test and web frameworks and need PHP 8.4.1+; each lesson
+lists what to install. See
 [ADR 0003](docs/adr/0003-realistic-tools-from-stage-2.md).
 
-On Windows, use WSL or Git Bash: `scripts/check` is a bash script.
+Keep the clone and tools in the same environment: a Windows Node installation
+does not install Node inside WSL. Use `./scripts/guide doctor` after selecting
+languages to check the tools the guide will actually use.
 
 ## Start with the guide
 
@@ -115,7 +173,7 @@ which tests pass and fail, and buttons for hints, for confirming a checklist,
 for the full test output, and for opening the lesson's files. The guide itself
 runs in the "Measure Twice guide" terminal behind it; leave that terminal open.
 
-Anywhere else, run the guide in a terminal:
+Outside the panel, use a supported POSIX terminal:
 
 ```sh
 ./scripts/guide
@@ -125,8 +183,10 @@ The rest of this section is about that terminal version.
 
 The first time, it asks which languages you'll use (strongest first) and
 checks they're installed. In VS Code, the Explorer then shows only those
-languages' lesson folders; `./scripts/guide start` with a different list
-changes that. Then it shows your current step, and every time you
+languages' lesson folders. To change the selection later, quit the running
+guide first (`q` then Enter in the **Measure Twice guide** terminal), run
+`./scripts/guide start python ts` with your new list, then
+restart the guide. The panel has no language-change button yet. Every time you
 save a file it re-runs that step's tests and shows what failed: expected,
 got, and where. When the step passes, it says so and waits: press `n` when
 you're ready for the next step, or `b` to go back and look at an earlier one.
@@ -150,7 +210,8 @@ stop it opening files, run `./scripts/guide --no-open` or set
 
 `./scripts/guide status` shows where you are; `./scripts/guide help` lists
 the rest. Some steps make you write the tests yourself, and the guide only
-counts them once it has seen them fail: that's test-first, enforced.
+counts them once it has observed a failing run. That observation helps you
+practise test-first work; it does not prove how the code was written.
 
 Lessons 01 and 02 are guided so far. For the others, follow the lesson README
 as described below.
@@ -195,13 +256,13 @@ best; the examples use PHP.
    git commit -m "Lesson 01 in PHP"
    ```
 
-8. **Next language.** Repeat with `./scripts/check 01 python`, `ts`, and
-   `rust`, filling in the lesson's comparison table as you go. The first Rust
-   run takes a minute while it compiles.
+8. **Continue or compare.** Continue to lesson 02 in the same language, or
+   optionally repeat with `./scripts/check 01 python`, `ts`, or `rust`, filling
+   in the comparison table. The first Rust run needs time to compile.
 
 Stuck? Re-read the failing test's message first: it says what was expected
 and what came back. After that, ask an AI assistant (see below), or look at
-the [`solutions`](../../tree/solutions) branch as a last resort.
+the [`solutions`](https://github.com/cdracars/measure-twice/tree/solutions) branch as a last resort.
 
 If you fork this repository and push your branch, CI runs your tests on
 GitHub too.
@@ -216,7 +277,7 @@ GitHub too.
 
 ## Solutions
 
-Reference solutions live on the [`solutions`](../../tree/solutions) branch.
+Reference solutions live on the [`solutions`](https://github.com/cdracars/measure-twice/tree/solutions) branch.
 Try first. Struggling with a failing test is where the learning happens.
 
 ## Using an AI assistant

@@ -28,13 +28,44 @@ the Explorer only shows the lesson folders of the languages you chose
 
 from __future__ import annotations
 
+import sys
+
+# Keep this before imports that need a newer Python (notably tomllib).
+if sys.version_info < (3, 12):  # noqa: UP036 - diagnose old Python before newer imports
+    import json
+    from pathlib import Path
+
+    message = (
+        "The guide needs Python 3.12 or newer. Use the dev container/Codespaces,"
+        " or install Python 3.12+ in macOS, Linux or WSL."
+    )
+    print("[runtime.python / bootstrap] " + message, file=sys.stderr)
+    try:
+        target = Path(__file__).resolve().parent.parent / ".guide-state.json"
+        temporary = target.with_suffix(".tmp")
+        temporary.write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "status": "problems",
+                    "problems": [message],
+                    "error": {"code": "runtime.python", "stage": "bootstrap"},
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        temporary.replace(target)
+    except OSError:
+        pass
+    sys.exit(1)
+
 import json
 import os
 import re
 import shutil
 import signal
 import subprocess
-import sys
 import tempfile
 import time
 import tomllib
@@ -287,6 +318,10 @@ def is_complete(exercise: Exercise, evaluation: Evaluation, seen_red: bool) -> b
 # Progress through the course.
 
 
+class ProgressLoadError(ValueError):
+    """Saved progress could not be read safely; leave it for the learner to recover."""
+
+
 @dataclass
 class Progress:
     languages: list[str] = field(default_factory=list)
@@ -301,6 +336,23 @@ class Progress:
             data = json.loads(path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             return cls()
+        except (OSError, UnicodeError, ValueError) as error:
+            raise ProgressLoadError(str(error)) from error
+        if not isinstance(data, dict):
+            raise ProgressLoadError("Expected a JSON object.")
+        for name in ("languages", "done", "seen_red"):
+            values = data.get(name, [])
+            if not isinstance(values, list) or any(not isinstance(v, str) for v in values):
+                raise ProgressLoadError(f"{name} must be a list of strings.")
+        if any(language not in LANGUAGES for language in data.get("languages", [])):
+            raise ProgressLoadError("languages contains an unknown language.")
+        hints = data.get("hints", {})
+        if not isinstance(hints, dict) or any(
+            type(count) is not int or count < 0 for count in hints.values()
+        ):
+            raise ProgressLoadError("hints must map step names to non-negative integers.")
+        if data.get("at") is not None and not isinstance(data["at"], str):
+            raise ProgressLoadError("at must be a step name or null.")
         return cls(
             languages=data.get("languages", []),
             done=set(data.get("done", [])),
@@ -317,7 +369,17 @@ class Progress:
             "seen_red": sorted(self.seen_red),
             "at": self.at,
         }
-        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=path.parent, delete=False
+            ) as output:
+                temporary = Path(output.name)
+                output.write(json.dumps(data, indent=2) + "\n")
+            temporary.replace(path)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
 
 
 Step = tuple[Exercise, str]
@@ -540,7 +602,7 @@ def clear_screen() -> None:
 def relative(path_and_line: str) -> str:
     """A path inside the repository, shown from the repository root (clickable in most terminals)."""
     prefix = str(ROOT) + os.sep
-    return path_and_line.removeprefix(prefix)
+    return path_and_line.removeprefix(prefix).replace(os.sep, "/")
 
 
 def progress_bar(done: int, total: int, width: int = 20) -> str:
@@ -586,7 +648,7 @@ def header(exercise: Exercise, language: str, progress: Progress, exercises: lis
     )
 
 
-def next_action(exercise: Exercise, language: str) -> str:
+def next_action(exercise: Exercise, language: str, panel: bool = False) -> str:
     """What to do right now, in one line: which file to change, and that saving re-runs."""
     files = exercise.files.get(language, {})
 
@@ -594,13 +656,13 @@ def next_action(exercise: Exercise, language: str) -> str:
         return f"lessons/{exercise.lesson}/{files[kind]}" if files.get(kind) else otherwise
 
     edit, tests = path("edit", "the stub"), path("tests", "the tests file")
+    confirm_action = (
+        ' Click "Done with this step" when it\'s done.' if panel else " Press d when it's done."
+    )
     if exercise.kind == "read":
-        return (
-            f"Next: open {tests} and work through the checklist. No code yet."
-            " Press d when it's done."
-        )
+        return f"Next: open {tests} and work through the checklist. No code yet.{confirm_action}"
     if exercise.kind == "confirm":
-        return "Next: work through the checklist, saving as you go. Press d when it's done."
+        return "Next: work through the checklist, saving as you go." + confirm_action
     if exercise.kind == "tests-first":
         return (
             f"Next: write the tests in {tests} first and save. Watch them fail,"
@@ -625,6 +687,9 @@ HOW_THIS_WORKS = (
     "Read the lesson README and the tests, write the code, and save. When every test"
     " passes (green), the step is done and you can move on.\n"
     "Stuck? Type h and press Enter for a hint."
+)
+PANEL_HOW_THIS_WORKS = HOW_THIS_WORKS.replace(
+    "Type h and press Enter for a hint.", 'Click "Show a hint" for a hint.'
 )
 
 
@@ -666,10 +731,13 @@ def describe(
     return "\n".join(lines)
 
 
-def step_notice(exercise: Exercise, evaluation: Evaluation, seen_red: bool) -> tuple[str, str]:
+def step_notice(
+    exercise: Exercise, evaluation: Evaluation, seen_red: bool, panel: bool = False
+) -> tuple[str, str]:
     """What the test results mean for this step, and how it reads: bad, good or quiet."""
     if not evaluation.selected:
-        return "bad", "No tests for this step ran. The code may not compile: press o to see why."
+        action = 'click "Full test output"' if panel else "press o"
+        return "bad", f"No tests for this step ran. The code may not compile: {action} to see why."
     if not evaluation.enough:
         return "bad", (
             f"Found {len(evaluation.selected)} test(s) for this step;"
@@ -681,7 +749,8 @@ def step_notice(exercise: Exercise, evaluation: Evaluation, seen_red: bool) -> t
             " save, watch the tests go red, then fix it."
         )
     if exercise.kind == "confirm" and evaluation.passed:
-        return "good", "Tests pass. Work through the checklist, then press d."
+        action = 'click "Done with this step"' if panel else "press d"
+        return "good", f"Tests pass. Work through the checklist, then {action}."
     if exercise.kind == "read" and not evaluation.passed:
         return "quiet", "These fail because there's no code yet. That's expected for now."
     return "quiet", ""
@@ -782,7 +851,7 @@ def panel_state(
     hints_shown = progress.hints.get(key, 0)
     results = None
     if run is not None and run.evaluation is not None:
-        tone, notice = step_notice(exercise, run.evaluation, run.seen_red)
+        tone, notice = step_notice(exercise, run.evaluation, run.seen_red, panel=True)
         results = {
             "ran": bool(run.evaluation.selected),
             "passing": sum(1 for r in run.evaluation.selected if r.passed),
@@ -822,8 +891,8 @@ def panel_state(
             if exercise.lesson_intro and not lesson_started(exercise, progress)
             else None,
             "task": exercise.task,
-            "next": next_action(exercise, language),
-            "how_this_works": None if progress.done else HOW_THIS_WORKS,
+            "next": next_action(exercise, language, panel=True),
+            "how_this_works": None if progress.done else PANEL_HOW_THIS_WORKS,
             "checklist": list(exercise.checklist),
             # A finished step stays on screen until the learner presses Next.
             "done": key in progress.done,
@@ -853,6 +922,20 @@ def publish(state: dict) -> None:
         pass
 
 
+def setup_problem(code: str, stage: str, problems: list[str]) -> dict:
+    """Use the same error identity in stderr and the panel's state."""
+    for problem in problems:
+        print(f"[{code} / {stage}] {problem}", file=sys.stderr)
+    state = {
+        "version": 1,
+        "status": "problems",
+        "problems": problems,
+        "error": {"code": code, "stage": stage},
+    }
+    publish(state)
+    return state
+
+
 def ensure_ready(progress: Progress) -> bool:
     """Languages chosen and toolchains working, asking on the first run."""
     if not progress.languages:
@@ -877,10 +960,9 @@ def ensure_ready(progress: Progress) -> bool:
     if message:
         print(dim(message))
     problems = doctor(progress.languages)
-    for problem in problems:
-        print(red(problem))
     if problems:
-        print("Fix these, then run ./scripts/guide again.")
+        setup_problem("toolchain.check", "startup", problems)
+        print("Fix these, then run ./scripts/guide again.", file=sys.stderr)
     return not problems
 
 
@@ -1033,7 +1115,7 @@ def watch(exercises: list[Exercise], progress: Progress, open_files: bool = True
         publish({"version": 1, "status": status, "pids": ancestor_pids()})
         if not ensure_ready(progress):
             if progress.languages:  # a toolchain is missing: the panel shows what to fix
-                end = {"version": 1, "status": "problems", "problems": doctor(progress.languages)}
+                end = setup_problem("toolchain.check", "startup", doctor(progress.languages))
             return 1
         return watch_loop(exercises, progress, open_files)
     finally:
@@ -1044,6 +1126,10 @@ def watch(exercises: list[Exercise], progress: Progress, open_files: bool = True
 def panel_mode() -> bool:
     """Started by the VS Code panel, which shows the step, so the terminal can be brief."""
     return os.environ.get("GUIDE_PANEL") == "1"
+
+
+def interactive_supported() -> bool:
+    return os.name == "posix"
 
 
 PANEL_NOTE = "The Measure Twice panel shows this step. Keep this terminal open: it runs your tests."
@@ -1228,8 +1314,6 @@ def verify(exercises: list[Exercise], structure_only: bool) -> int:
 def main(argv: list[str]) -> int:
     if hasattr(signal, "SIGPIPE"):
         signal.signal(signal.SIGPIPE, signal.SIG_DFL)  # quiet exit when piped into head
-    exercises = load_exercises(ROOT)
-    progress = Progress.load(PROGRESS_FILE)
     open_files = "--no-open" not in argv
     argv = [arg for arg in argv if arg != "--no-open"]
     command, args = (argv[0], argv[1:]) if argv else ("watch", [])
@@ -1238,16 +1322,49 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 0
     if command == "verify":
-        return verify(exercises, structure_only="--structure" in args)
+        return verify(load_exercises(ROOT), structure_only="--structure" in args)
+    try:
+        progress = Progress.load(PROGRESS_FILE)
+    except ProgressLoadError as error:
+        setup_problem(
+            "progress.load",
+            "startup",
+            [
+                (
+                    f"Cannot read saved progress at {PROGRESS_FILE}: {error} "
+                    "The file has been left unchanged. Copy it to a backup, then repair its JSON "
+                    "or move it aside to start fresh. Run ./scripts/guide doctor to check setup."
+                )
+            ],
+        )
+        if command != "doctor":
+            return 1
+        # Doctor remains usable even when saved progress cannot select languages.
+        for problem in doctor(list(LANGUAGES)):
+            print(problem, file=sys.stderr)
+        return 1
     if command == "doctor":
         languages = progress.languages or list(LANGUAGES)
         problems = doctor(languages)
-        for problem in problems:
-            print(red(problem))
-        if not problems:
+        if problems:
+            setup_problem("toolchain.check", "startup", problems)
+        else:
             names = ", ".join(LANGUAGE_NAMES[lang] for lang in languages)
             print(green(f"All set: {names}."))
         return 1 if problems else 0
+    if command == "watch" and not interactive_supported():
+        setup_problem(
+            "platform.unsupported",
+            "startup",
+            [
+                (
+                    "The interactive guide needs macOS, Linux or WSL to read your keys. "
+                    "On Windows, open this course in WSL or the dev container/Codespaces. "
+                    "You can still use python scripts/guide.py help, doctor, status, hint or check."
+                )
+            ],
+        )
+        return 1
     if command == "start":
         try:
             languages = parse_languages(" ".join(args))
@@ -1267,9 +1384,10 @@ def main(argv: list[str]) -> int:
         return 0
     if command == "watch":
         try:
-            return watch(exercises, progress, open_files)
+            return watch(load_exercises(ROOT), progress, open_files)
         except KeyboardInterrupt:
             return 0
+    exercises = load_exercises(ROOT)
     if command == "status":
         status(exercises, progress)
         return 0

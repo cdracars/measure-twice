@@ -19,6 +19,7 @@
     "XDEBUG_MODE": "off"
   },
   "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "postAttachCommand": "bash .devcontainer/install-guide-panel.sh",
   "waitFor": "postCreateCommand",
   "customizations": {
     "codespaces": {

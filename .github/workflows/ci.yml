@@ -26,7 +26,7 @@ jobs:
       - name: PHP syntax
         run: find lessons -name '*.php' -not -path '*/vendor/*' -print0 | xargs -0 -n1 php -l
       - name: Python lint and format
-        run: pipx run ruff check . && pipx run ruff format --check .
+        run: pipx run ruff check . .devcontainer/*.py && pipx run ruff format --check . .devcontainer/*.py
       - name: TypeScript type check
         run: npm ci && npm run typecheck
       - name: Rust format and lint
@@ -37,6 +37,10 @@ jobs:
         run: ./scripts/guide verify --structure
       - name: Guide panel tests
         run: node --test "extensions/guide-panel/test/*.test.js"
+      - name: Container onboarding checks
+        run: |
+          bash -n .devcontainer/post-create.sh .devcontainer/install-guide-panel.sh
+          python -m unittest discover -s .devcontainer
 
   # main holds the unsolved exercises, so its tests fail on purpose.
   # Everywhere else (the solutions branch, your own branches, pull requests)

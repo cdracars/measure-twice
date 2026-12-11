@@ -1,3 +1,19 @@
 #!/usr/bin/env sh
 # The guided way through the course. See scripts/guide.py, or run: ./scripts/guide help
-exec python3 "$(dirname "$0")/guide.py" "$@"
+guide_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 1
+
+python_problem() {
+    message='The guide needs Python 3.12 or newer. Use the dev container/Codespaces, or install Python 3.12+ in macOS, Linux or WSL.'
+    printf '[runtime.python / bootstrap] %s\n' "$message" >&2
+    # Python may be absent, so publish the same small state contract using the shell.
+    # The fixed message above contains no JSON metacharacters.
+    temporary="$guide_dir/../.guide-state.bootstrap.$$.tmp"
+    if printf '{"version":1,"status":"problems","problems":["%s"],"error":{"code":"runtime.python","stage":"bootstrap"}}\n' "$message" > "$temporary"; then
+        mv -f -- "$temporary" "$guide_dir/../.guide-state.json" || rm -f -- "$temporary"
+    fi
+    exit 1
+}
+
+command -v python3 >/dev/null 2>&1 || python_problem
+python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)' || python_problem
+exec python3 "$guide_dir/guide.py" "$@"

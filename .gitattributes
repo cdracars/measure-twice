@@ -1,2 +1,10 @@
+# Launchers and source must run directly in POSIX containers and WSL after checkout.
+.gitattributes text eol=lf
+scripts/guide text eol=lf
+scripts/check text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+.devcontainer/Dockerfile text eol=lf
+
 # Test fixtures must stay byte-for-byte, including Windows line endings.
-lessons/*/fixtures/** -text
+lessons/*/fixtures/** -text -eol
