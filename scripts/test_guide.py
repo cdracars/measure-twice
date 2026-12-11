@@ -21,51 +21,6 @@ PHP_OUTPUT = """\
 1 failed
 """
 
-PYTHON_OUTPUT = """\
-test_one_metre_of_pla_weighs_about_3_g (test_filament.FilamentMathTest.test_one_metre_of_pla_weighs_about_3_g) ... FAIL
-test_a_1_kg_spool_holds_about_335_m (test_filament.FilamentMathTest.test_a_1_kg_spool_holds_about_335_m) ... ERROR
-test_zero_length_weighs_nothing (test_filament.FilamentMathTest.test_zero_length_weighs_nothing) ... ok
-
-======================================================================
-ERROR: test_a_1_kg_spool_holds_about_335_m (test_filament.FilamentMathTest.test_a_1_kg_spool_holds_about_335_m)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/r/lessons/01-filament-math/python/test_filament.py", line 20, in test_a_1_kg_spool_holds_about_335_m
-    self.assertAlmostEqual(335_280.0, filament_length_mm(1000.0, 1.75, 1.24), delta=50.0)
-  File "/r/lessons/01-filament-math/python/filament.py", line 9, in filament_length_mm
-    raise NotImplementedError("TODO: implement filament_length_mm")
-NotImplementedError: TODO: implement filament_length_mm
-
-======================================================================
-FAIL: test_one_metre_of_pla_weighs_about_3_g (test_filament.FilamentMathTest.test_one_metre_of_pla_weighs_about_3_g)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/r/lessons/01-filament-math/python/test_filament.py", line 8, in test_one_metre_of_pla_weighs_about_3_g
-    self.assertAlmostEqual(2.98, filament_grams(1000.0, 1.75, 1.24), delta=0.01)
-AssertionError: 2.98 != 2500.0 within 0.01 delta (2497.02 difference)
-
-----------------------------------------------------------------------
-Ran 3 tests in 0.001s
-"""
-
-TS_JUNIT = """\
-<?xml version="1.0" encoding="utf-8"?>
-<testsuites>
-\t<testsuite name="nozzleVerdict" tests="2" failures="1">
-\t\t<testcase name="PLA in the middle of its range is ok" classname="test"/>
-\t\t<testcase name="one metre of PLA weighs about 3 g" classname="test" failure="x">
-\t\t\t<failure type="testCodeFailure" message="expected 2.98 (± 0.01), got 2.5">
-AssertionError: expected 2.98 (± 0.01), got 2.5
-    at assertClose (file:///r/lessons/01-filament-math/ts/filament.test.ts:7:10)
-    at TestContext.&lt;anonymous&gt; (file:///r/lessons/01-filament-math/ts/filament.test.ts:14:3)
-    at Test.runInAsyncScope (node:async_hooks:214:14)
-</failure>
-\t\t</testcase>
-\t</testsuite>
-\t<testcase name="top-level test" classname="test"/>
-</testsuites>
-"""
-
 RUST_OUTPUT = """\
 running 3 tests
 test zero_length_weighs_nothing ... ok
@@ -108,41 +63,6 @@ class ParseTest(unittest.TestCase):
             results,
         )
         self.assertEqual("expected 0 (± 0.01), got 2.5", results[1].message)
-
-    def test_python(self):
-        results = guide.parse_python(PYTHON_OUTPUT)
-        self.assertEqual(
-            [
-                TestResult("test_one_metre_of_pla_weighs_about_3_g", False),
-                TestResult("test_a_1_kg_spool_holds_about_335_m", False),
-                TestResult("test_zero_length_weighs_nothing", True),
-            ],
-            results,
-        )
-        failures = by_name(results)
-        self.assertEqual(
-            "AssertionError: 2.98 != 2500.0 within 0.01 delta (2497.02 difference)",
-            failures["test_one_metre_of_pla_weighs_about_3_g"].message,
-        )
-        stub = failures["test_a_1_kg_spool_holds_about_335_m"]
-        self.assertEqual("NotImplementedError: TODO: implement filament_length_mm", stub.message)
-        self.assertEqual("/r/lessons/01-filament-math/python/test_filament.py:20", stub.location)
-
-    def test_ts_junit_skips_suites_and_reads_failures(self):
-        results = guide.parse_ts(TS_JUNIT)
-        self.assertEqual(
-            [
-                TestResult("PLA in the middle of its range is ok", True),
-                TestResult("one metre of PLA weighs about 3 g", False),
-                TestResult("top-level test", True),
-            ],
-            results,
-        )
-        self.assertEqual("expected 2.98 (± 0.01), got 2.5", results[1].message)
-        self.assertEqual("/r/lessons/01-filament-math/ts/filament.test.ts:14", results[1].location)
-
-    def test_ts_junit_that_is_not_xml_gives_no_results(self):
-        self.assertEqual([], guide.parse_ts("SyntaxError: something broke"))
 
     def test_rust(self):
         results = guide.parse_rust(RUST_OUTPUT)
@@ -559,7 +479,9 @@ class OpenLessonFilesTest(unittest.TestCase):
             mock.patch.dict(os.environ, env if env is not None else IN_VSCODE, clear=True),
             mock.patch.object(guide, "watched_files", side_effect=lambda _l, _g: next(mtimes)),
             mock.patch.object(
-                guide, "run_tests", return_value=([TestResult("zero length", False)], "")
+                guide,
+                "run_tests",
+                return_value=guide.RunReport([TestResult("zero length", False)], ""),
             ) as run_tests,
             mock.patch.object(guide, "read_key", side_effect=[*keys, "q"]),
         ):
@@ -578,7 +500,7 @@ class OpenLessonFilesTest(unittest.TestCase):
             mock.patch.dict(os.environ, {}, clear=True),
             mock.patch.object(guide, "publish", side_effect=published.append),
             mock.patch.object(guide, "watched_files", return_value={Path("f"): 0}),
-            mock.patch.object(guide, "run_tests", return_value=(passing, "")),
+            mock.patch.object(guide, "run_tests", return_value=guide.RunReport(passing, "")),
             mock.patch.object(guide, "read_key", side_effect=[None, None, "n", None, "q"]),
         ):
             guide.watch([first, second], Progress(languages=["php"]))
@@ -773,7 +695,7 @@ class NextActionTest(unittest.TestCase):
 
     def test_a_read_step_can_be_confirmed_while_the_tests_still_fail(self):
         step, progress = exercise(kind="read", tests="all"), Progress(languages=["php"])
-        failing = ([TestResult("a", False)], "")
+        failing = guide.RunReport([TestResult("a", False)], "")
         with (
             tempfile.TemporaryDirectory() as temp,
             mock.patch.object(guide, "PROGRESS_FILE", Path(temp) / "progress.json"),

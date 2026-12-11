@@ -6,6 +6,7 @@ Usage: ./scripts/guide [command]
                  you save. Keys (then Enter): h hint · e edit · r read the
                  lesson README · o full output · d done (checklists) · n next
                  step, once this one is done · b back a step · q quit.
+                 A finished step stays on screen until you press n.
                  In VS Code's terminal (and Codespaces) each step opens the
                  lesson README and the file you edit; --no-open, or setting
                  GUIDE_NO_OPEN=1, turns that off. The VS Code guide panel
@@ -13,12 +14,16 @@ Usage: ./scripts/guide [command]
   start [langs]  choose your languages, strongest first: start php python ts rust
   status         what you've done and what's next
   hint           show the next hint for the current exercise
-  done           confirm the current checklist exercise
+  done           confirm the current checklist exercise, then use next
   next, back     move to the next exercise (once this one is done) or back one
   check          run the current exercise's tests once
   doctor         check your toolchains are installed and new enough
   verify         (for course authors) check every guided exercise; add
                  --structure to only check that each exercise finds its tests
+
+Done means you finished a step once; the check shows whether it passes now.
+If the tests can't run, the guide says why with a code such as runner.compile,
+and nothing is recorded.
 
 Exercises live in lessons/*/guide.toml. Your progress is kept in
 .guide-progress.json, which git ignores. Works with any editor. In VS Code,
@@ -73,8 +78,7 @@ import subprocess
 import tempfile
 import time
 import tomllib
-import xml.etree.ElementTree as ET
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -93,6 +97,8 @@ LANGUAGE_ALIASES = {
     "rust": "rust",
     "rs": "rust",
 }
+KINDS = ("check", "tests-first", "confirm", "read")
+TEST_TIMEOUT = 300  # seconds
 
 
 # Test results, parsed from each language's test runner output.
@@ -127,56 +133,14 @@ def parse_php(output: str) -> list[TestResult]:
     return results
 
 
-SEPARATOR = "-" * 70
-
-
-def parse_python(output: str) -> list[TestResult]:
-    """unittest -v: one 'name (...) ... ok' line per test, then a block per failure."""
-    details: dict[str, tuple[str, str]] = {}
-    for block in output.split("=" * 70)[1:]:
-        header = re.match(r"\s*(?:FAIL|ERROR): (test\w*)", block)
-        parts = block.split(SEPARATOR)
-        if not header or len(parts) < 2 or header[1] in details:
-            continue
-        traceback = parts[1]
-        lines = [line for line in traceback.splitlines() if line.strip()]
-        message = lines[-1].strip() if lines else ""
-        places = re.findall(r'File "([^"]*/[^"/]*test[^"/]*\.py)", line (\d+)', traceback)
-        location = f"{places[-1][0]}:{places[-1][1]}" if places else ""
-        details[header[1]] = (message, location)
-    return [
-        TestResult(m[1], m[2] == "ok", *details.get(m[1], ("", "")))
-        for m in re.finditer(r"^(test\w*) \(.*\) \.\.\. (\w+)", output, re.MULTILINE)
-    ]
-
-
-def parse_ts(junit_xml: str) -> list[TestResult]:
-    """JUnit XML from Node's test runner. Suites are skipped; only test cases count."""
-    try:
-        tree = ET.fromstring(junit_xml)
-    except ET.ParseError:
-        return []
-    results = []
-    for case in tree.iter("testcase"):
-        failure = case.find("failure")
-        if failure is None:
-            results.append(TestResult(case.get("name", ""), True))
-            continue
-        text = failure.text or ""
-        message = failure.get("message") or next(
-            (line.strip() for line in text.splitlines() if line.strip()), ""
-        )
-        places = re.findall(r"file://(\S+?\.test\.ts):(\d+):\d+", text)
-        location = f"{places[-1][0]}:{places[-1][1]}" if places else ""
-        results.append(TestResult(case.get("name", ""), False, message, location))
-    return results
+RUST_TEST_LINE = re.compile(r"^test (.+?)(?: - should panic)? \.\.\. (\w+)", re.MULTILINE)
 
 
 def parse_rust(output: str) -> list[TestResult]:
     """cargo test: 'test name ... ok' lines, then a '---- name stdout ----' block per failure."""
     details: dict[str, tuple[str, str]] = {}
     blocks = re.finditer(
-        r"^---- (\S+) stdout ----\n(.*?)(?=^---- |^failures:\s*$|\Z)",
+        r"^---- (.+?) stdout ----\n(.*?)(?=^---- |^failures:\s*$|\Z)",
         output,
         re.MULTILINE | re.DOTALL,
     )
@@ -192,7 +156,8 @@ def parse_rust(output: str) -> list[TestResult]:
         details[block[1]] = (" ".join(message_lines), f"{panic[1]}:{panic[2]}")
     return [
         TestResult(m[1], m[2] == "ok", *details.get(m[1], ("", "")))
-        for m in re.finditer(r"^test (\S+) \.\.\. (\w+)", output, re.MULTILINE)
+        for m in RUST_TEST_LINE.finditer(output)
+        if m[2] != "ignored"  # a skipped test says nothing either way
     ]
 
 
@@ -240,10 +205,38 @@ class Exercise:
     lesson_intro: str = ""  # what the lesson teaches and why, shown as it starts
     learned: str = ""
     files: dict[str, dict[str, str]] = field(default_factory=dict, compare=False)
+    purpose: str = ""  # one line on why the lesson matters
+    learner_tests: bool = False  # the learner writes every test of this step
 
     @property
     def key(self) -> str:
         return f"{self.lesson[:2]}.{self.number}"
+
+
+def phrases(value: object) -> bool:
+    """A list of test-name phrases, each with something to match."""
+    return isinstance(value, list) and all(isinstance(v, str) and normalize(v) for v in value)
+
+
+def schema_problem(item: dict) -> str | None:
+    """Why a step in guide.toml can't be used, if it can't."""
+    kind = item.get("kind", "check")
+    tests = item.get("tests", "all")
+    min_tests = item.get("min_tests", 1)
+    learner_tests = item.get("learner_tests", False)
+    if kind not in KINDS:
+        return f"unknown kind {kind!r}"
+    if tests != "all" and not (phrases(tests) and tests):
+        return 'tests must be "all" or a list of phrases, none empty'
+    if not phrases(item.get("exclude", [])):
+        return "exclude must be a list of phrases, none empty"
+    if type(min_tests) is not int or min_tests < 1:
+        return "min_tests must be a whole number, 1 or more"
+    if type(learner_tests) is not bool:
+        return "learner_tests must be true or false"
+    if learner_tests and (kind != "tests-first" or tests == "all"):
+        return 'learner_tests needs kind = "tests-first" and a list of test phrases'
+    return None
 
 
 def load_exercises(root: Path) -> list[Exercise]:
@@ -251,7 +244,13 @@ def load_exercises(root: Path) -> list[Exercise]:
     for path in sorted((root / "lessons").glob("*/guide.toml")):
         data = tomllib.loads(path.read_text(encoding="utf-8"))
         lesson = path.parent.name
+        purpose = data.get("purpose", "")
+        if not isinstance(purpose, str):
+            raise TypeError(f"{lesson}/guide.toml: purpose must be text")
         for number, item in enumerate(data["exercise"], start=1):
+            problem = schema_problem(item)
+            if problem:
+                raise ValueError(f"{lesson}/guide.toml, exercise {number}: {problem}")
             tests = item.get("tests", "all")
             exercises.append(
                 Exercise(
@@ -269,13 +268,15 @@ def load_exercises(root: Path) -> list[Exercise]:
                     lesson_intro=data.get("intro", "").strip(),
                     learned=item.get("learned", ""),
                     files=data.get("files", {}),
+                    purpose=purpose.strip(),
+                    learner_tests=item.get("learner_tests", False),
                 )
             )
     return exercises
 
 
 def lesson_count(root: Path) -> int:
-    return len([p for p in (root / "lessons").iterdir() if p.is_dir()])
+    return len([p for p in (root / "lessons").glob("*") if p.is_dir()])
 
 
 @dataclass(frozen=True)
@@ -520,53 +521,376 @@ def doctor(languages: list[str]) -> list[str]:
 # Running the tests.
 
 
-def run_tests(lesson: str, language: str) -> tuple[list[TestResult], str]:
-    """Run one lesson's tests in one language: (results, output to show the learner)."""
-    lesson_dir = ROOT / "lessons" / lesson
-    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "RUST_BACKTRACE": "0"}
+@dataclass(frozen=True)
+class RunnerError:
+    """The tests couldn't run to the end, so their results say nothing about the code."""
 
-    def run(command: list[str], cwd: Path = ROOT) -> str:
-        try:
-            done = subprocess.run(
-                command,
-                cwd=cwd,
-                env=env,
-                capture_output=True,
-                check=False,
-                text=True,
-                timeout=300,
+    code: str  # runner.missing, .timeout, .compile, .discovery or .incomplete
+    message: str
+    stage: str = "tests"
+
+    @property
+    def label(self) -> str:
+        return f"[{self.code} / {self.stage}]"
+
+
+@dataclass(frozen=True)
+class RunReport:
+    """One run of one lesson's tests. The results count only when there's no error."""
+
+    results: list[TestResult]
+    output: str  # everything the runner printed
+    exit_code: int | None = None
+    error: RunnerError | None = None
+
+
+RUNNER_MESSAGES = {
+    "runner.missing": (
+        "The test runner couldn't start. Run ./scripts/guide doctor to check your setup."
+    ),
+    "runner.timeout": "The tests took too long and were stopped. Look for a loop that never ends.",
+    "runner.compile": "The code or its tests don't compile, so the tests didn't run.",
+    "runner.discovery": "The tests couldn't be loaded. Check imports, names and file locations.",
+    "runner.incomplete": "The test run stopped before it finished, so its results don't count.",
+}
+
+
+def runner_error(code: str) -> RunnerError:
+    stages = {
+        "runner.missing": "spawn",
+        "runner.timeout": "execute",
+        "runner.compile": "compile",
+        "runner.discovery": "discover",
+        "runner.incomplete": "report",
+    }
+    return RunnerError(code, RUNNER_MESSAGES[code], stages[code])
+
+
+# unittest's text output drops a test whose subtests fail, so Python reports as JSON.
+PYTHON_RUNNER = r"""
+import json, sys, traceback, unittest
+
+records, setup_errors = {}, []
+
+
+class Result(unittest.TextTestResult):
+    def keep(self, test, status, err=None):
+        test = getattr(test, "test_case", test)  # a subtest counts as its test
+        if not isinstance(test, unittest.TestCase):  # setUpClass, setUpModule and friends
+            if status == "failed":
+                setup_errors.append(str(test))
+            return
+        previous = records.get(id(test))
+        if previous and previous["status"] == "failed":
+            return
+        message = location = ""
+        if err:
+            message = traceback.format_exception_only(err[0], err[1])[-1].strip().split("\n")[0]
+            for frame in traceback.extract_tb(err[2]):
+                if frame.filename.replace("\\", "/").rsplit("/", 1)[-1].startswith("test"):
+                    location = f"{frame.filename}:{frame.lineno}"
+        records[id(test)] = {
+            "name": test._testMethodName, "status": status,
+            "message": message, "location": location,
+        }
+
+    def addSuccess(self, test):
+        super().addSuccess(test)
+        self.keep(test, "passed")
+
+    def addFailure(self, test, err):
+        super().addFailure(test, err)
+        self.keep(test, "failed", err)
+
+    def addError(self, test, err):
+        super().addError(test, err)
+        self.keep(test, "failed", err)
+
+    def addSubTest(self, test, subtest, err):
+        super().addSubTest(test, subtest, err)
+        if err:
+            self.keep(test, "failed", err)
+
+    def addSkip(self, test, reason):
+        super().addSkip(test, reason)
+        if not hasattr(test, "test_case"):
+            self.keep(test, "skipped")
+
+    def addExpectedFailure(self, test, err):
+        super().addExpectedFailure(test, err)
+        self.keep(test, "skipped")
+
+    def addUnexpectedSuccess(self, test):
+        super().addUnexpectedSuccess(test)
+        self.keep(test, "failed")
+
+
+loader = unittest.TestLoader()
+suite = loader.discover(".")
+load_errors = [str(error) for error in loader.errors]
+outcome = unittest.TextTestRunner(verbosity=2, resultclass=Result).run(suite)
+with open(sys.argv[1], "w", encoding="utf-8") as report:
+    json.dump({"tests": list(records.values()), "load_errors": load_errors,
+               "setup_errors": setup_errors}, report)
+sys.exit(0 if outcome.wasSuccessful() else 1)
+"""
+
+# Node's JUnit report shows an empty describe() as a passing test, so use our own.
+TS_REPORTER = r"""
+export default async function* guideReporter(source) {
+  for await (const event of source) {
+    if (event.type !== "test:pass" && event.type !== "test:fail") continue;
+    const data = event.data;
+    const error = data.details?.error;
+    const cause = error?.cause;
+    yield JSON.stringify({
+      name: data.name,
+      passed: event.type === "test:pass",
+      suite: data.details?.type === "suite",
+      skipped: data.skip !== undefined || data.todo !== undefined,
+      failureType: error?.failureType ?? "",
+      message: String(cause?.message ?? error?.message ?? ""),
+      stack: String(cause?.stack ?? ""),
+    }) + "\n";
+  }
+  yield JSON.stringify({ done: true }) + "\n";
+}
+"""
+
+
+def python_report(text: str, exit_code: int) -> tuple[list[TestResult], str | None]:
+    """The Python runner's JSON: (results, error code)."""
+    try:
+        report = json.loads(text)
+    except ValueError:
+        return [], "runner.incomplete"
+    if not isinstance(report, dict) or any(
+        not isinstance(report.get(key), list) for key in ("tests", "load_errors", "setup_errors")
+    ):
+        return [], "runner.incomplete"
+    if any(not isinstance(error, str) for error in report["load_errors"] + report["setup_errors"]):
+        return [], "runner.incomplete"
+    for item in report["tests"]:
+        if (
+            not isinstance(item, dict)
+            or any(
+                not isinstance(item.get(key), str)
+                for key in ("name", "status", "message", "location")
             )
-        except FileNotFoundError:
-            return f"Couldn't run {command[0]}. Run ./scripts/guide doctor to check your setup.\n"
-        except subprocess.TimeoutExpired:
-            return "The tests took more than 5 minutes and were stopped.\n"
-        return done.stdout + done.stderr
+            or item["status"] not in ("passed", "failed", "skipped")
+        ):
+            return [], "runner.incomplete"
+    if report["load_errors"]:
+        broken = any(
+            word in error
+            for error in report["load_errors"]
+            for word in ("SyntaxError", "IndentationError", "TabError")
+        )
+        return [], "runner.compile" if broken else "runner.discovery"
+    results = [
+        TestResult(t["name"], t["status"] == "passed", t["message"], t["location"])
+        for t in report["tests"]
+        if t["status"] != "skipped"
+    ]
+    if report["setup_errors"]:
+        return results, "runner.incomplete"
+    return results, consistency_error(results, exit_code)
 
-    if language == "php":
-        output = run([os.environ.get("PHP", "php"), str(lesson_dir / "php" / "test.php")])
-        return parse_php(output), output
-    if language == "python":
-        output = run([sys.executable, "-m", "unittest", "-v"], cwd=lesson_dir / "python")
-        return parse_python(output), output
-    if language == "rust":
-        output = run(["cargo", "test", "--manifest-path", str(lesson_dir / "rust" / "Cargo.toml")])
-        return parse_rust(output), output
+
+def ts_report(
+    text: str, output: str, exit_code: int, test_files: list[str]
+) -> tuple[list[TestResult], str | None]:
+    """The Node reporter's JSON lines: (results, error code)."""
+    try:
+        entries = [json.loads(line) for line in text.splitlines() if line.strip()]
+    except ValueError:
+        return [], "runner.incomplete"
+    if not entries or not isinstance(entries[-1], dict) or entries[-1].get("done") is not True:
+        return [], "runner.incomplete"
+    for item in entries[:-1]:
+        if (
+            not isinstance(item, dict)
+            or any(
+                not isinstance(item.get(key), str)
+                for key in ("name", "failureType", "message", "stack")
+            )
+            or any(type(item.get(key)) is not bool for key in ("passed", "suite", "skipped"))
+        ):
+            return [], "runner.incomplete"
+    files = {Path(f).name for f in test_files}
+    results: list[TestResult] = []
+    error = None
+    for entry in entries[:-1]:
+        if re.split(r"[\\/]", entry["name"])[-1] in files:  # Node's entry for a whole file
+            if entry["passed"]:
+                continue
+            missing = "does not provide an export" in output or "ERR_MODULE_NOT_FOUND" in output
+            broken = "SyntaxError" in output and not missing
+            return results, "runner.compile" if broken else "runner.discovery"
+        kind = entry["failureType"]
+        if kind == "testTimeoutFailure":
+            error = "runner.timeout"
+        elif kind in ("hookFailed", "cancelledByParent", "testAborted"):
+            error = "runner.incomplete"
+        if entry["suite"]:
+            if not entry["passed"] and kind != "subtestsFailed":
+                error = error or "runner.incomplete"
+            continue
+        if entry["skipped"]:
+            continue
+        places = re.findall(r"file://(\S+?\.test\.ts):(\d+):\d+", entry["stack"])
+        location = f"{places[-1][0]}:{places[-1][1]}" if places else ""
+        message = "" if entry["passed"] else entry["message"]
+        results.append(TestResult(entry["name"], entry["passed"], message, location))
+    return results, error or consistency_error(results, exit_code)
+
+
+def consistency_error(results: list[TestResult], exit_code: int) -> str | None:
+    """A finished run has tests, and exits 0 exactly when none of them failed."""
+    if not results:
+        return "runner.discovery"
+    if (exit_code == 0) != all(r.passed for r in results):
+        return "runner.incomplete"
+    return None
+
+
+PHP_COMPLETE = "@@guide-tests-complete@@"
+
+
+def php_report(output: str, exit_code: int) -> tuple[list[TestResult], str | None]:
+    """The lessons' tiny runner: it runs to the end, or says 'N failed' and exits 1."""
+    results = parse_php(output)
+    failed = sum(1 for r in results if not r.passed)
+    summary = re.findall(r"^(\d+) failed$", output, re.MULTILINE)
+    finished_green = exit_code == 0 and PHP_COMPLETE in output and failed == 0
+    finished_red = exit_code == 1 and failed > 0 and summary[-1:] == [str(failed)]
+    if finished_green or finished_red:
+        return results, None if results else "runner.discovery"
+    broken = "Parse error" in output or "Fatal error" in output
+    return results, "runner.compile" if broken else "runner.incomplete"
+
+
+def rust_report(output: str, exit_code: int) -> tuple[list[TestResult], str | None]:
+    """cargo test: every test binary announces its tests and then its result."""
+    results = parse_rust(output)
+    if "could not compile" in output:
+        return results, "runner.compile"
+    announced = [int(n) for n in re.findall(r"^running (\d+) tests?$", output, re.MULTILINE)]
+    summaries = len(re.findall(r"^test result: ", output, re.MULTILINE))
+    if not announced:
+        return results, "runner.discovery"
+    if summaries != len(announced) or len(RUST_TEST_LINE.findall(output)) != sum(announced):
+        return results, "runner.incomplete"
+    return results, consistency_error(results, exit_code)
+
+
+def kill_tree(process: subprocess.Popen) -> None:
+    """Stop the runner and anything it started, such as a test binary stuck in a loop."""
+    if os.name == "posix":
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    else:
+        subprocess.run(
+            ["taskkill", "/F", "/T", "/PID", str(process.pid)], capture_output=True, check=False
+        )
+    process.kill()
+
+
+def run_command(command: list[str], cwd: Path) -> tuple[int | None, str, str | None]:
+    """Run a test command: (exit code, everything it printed, error code)."""
+    env = {
+        **os.environ,
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONUTF8": "1",
+        "RUST_BACKTRACE": "0",
+        "CARGO_TERM_COLOR": "never",
+    }
+    try:
+        process = subprocess.Popen(
+            command,
+            cwd=cwd,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            start_new_session=os.name == "posix",
+        )
+    except OSError as error:
+        return None, f"Couldn't run {command[0]}: {error}\n", "runner.missing"
+    try:
+        stdout, stderr = process.communicate(timeout=TEST_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        kill_tree(process)
+        try:
+            stdout, stderr = process.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            stdout, stderr = "", ""
+        return process.returncode, stdout + stderr, "runner.timeout"
+    except BaseException:  # Ctrl-C: don't leave the tests running
+        kill_tree(process)
+        raise
+    return process.returncode, stdout + stderr, None
+
+
+def run_tests(lesson: str, language: str) -> RunReport:
+    """Run one lesson's tests in one language."""
+    lesson_dir = ROOT / "lessons" / lesson
+
+    def report(
+        results: list[TestResult], output: str, exit_code: int | None, code: str | None
+    ) -> RunReport:
+        return RunReport(results, output, exit_code, runner_error(code) if code else None)
+
     with tempfile.TemporaryDirectory() as temp:
-        junit = Path(temp) / "junit.xml"
-        test_files = sorted(str(p) for p in (lesson_dir / "ts").glob("*.test.ts"))
-        output = run(
-            [
+        report_file = Path(temp) / "report"
+        test_files: list[str] = []
+        cwd = ROOT
+        if language == "php":
+            tests = lesson_dir / "php" / "test.php"
+            wrapper = f'require $argv[1]; echo "\\n{PHP_COMPLETE}\\n";'
+            command = [os.environ.get("PHP", "php"), "-r", wrapper, "--", str(tests)]
+        elif language == "python":
+            tests = cwd = lesson_dir / "python"
+            command = [sys.executable, "-c", PYTHON_RUNNER, str(report_file)]
+        elif language == "rust":
+            tests = lesson_dir / "rust" / "Cargo.toml"
+            command = ["cargo", "test", "--no-fail-fast", "--manifest-path", str(tests)]
+        else:
+            tests = lesson_dir / "ts"
+            test_files = sorted(str(p) for p in tests.glob("*.test.ts"))
+            reporter = Path(temp) / "reporter.mjs"
+            reporter.write_text(TS_REPORTER, encoding="utf-8")
+            command = [
                 "node",
                 "--test",
                 "--test-reporter=spec",
                 "--test-reporter-destination=stdout",
-                "--test-reporter=junit",
-                f"--test-reporter-destination={junit}",
+                f"--test-reporter={reporter.as_uri()}",
+                f"--test-reporter-destination={report_file}",
                 *test_files,
             ]
-        )
-        xml = junit.read_text(encoding="utf-8") if junit.exists() else ""
-        return parse_ts(xml), output
+        # With no test file named, Node would go looking for every test in the course.
+        if not tests.exists() or (language == "ts" and not test_files):
+            return report([], f"No tests found at {tests}\n", None, "runner.discovery")
+        exit_code, output, code = run_command(command, cwd)
+        if code or exit_code is None:
+            return report([], output, exit_code, code or "runner.incomplete")
+        data = report_file.read_text(encoding="utf-8") if report_file.exists() else ""
+    if language == "php":
+        results, code = php_report(output, exit_code)
+        output = output.replace(f"\n{PHP_COMPLETE}\n", "")
+    elif language == "python":
+        results, code = python_report(data, exit_code)
+    elif language == "rust":
+        results, code = rust_report(output, exit_code)
+    else:
+        results, code = ts_report(data, output, exit_code, test_files)
+    return report(results, output, exit_code, code)
 
 
 # Showing things on screen.
@@ -634,6 +958,13 @@ def describe_result(result: TestResult) -> str:
     return "\n".join(lines)
 
 
+def coverage(exercises: list[Exercise]) -> str:
+    """How much of the course the guide covers."""
+    guided = len({e.lesson for e in exercises})
+    total = max(lesson_count(ROOT), guided)
+    return f"{guided} of the course's {total} lessons are guided"
+
+
 def header(exercise: Exercise, language: str, progress: Progress, exercises: list[Exercise]) -> str:
     all_steps = steps(exercises, progress.languages)
     done = sum(1 for s in all_steps if step_key(*s) in progress.done)
@@ -641,19 +972,30 @@ def header(exercise: Exercise, language: str, progress: Progress, exercises: lis
     lesson_number = int(exercise.lesson[:2])
     return "\n".join(
         [
-            bold(
-                f"Lesson {lesson_number} of {lesson_count(ROOT)} · {exercise.lesson_title}"
-                f" · {LANGUAGE_NAMES[language]}"
-            ),
-            dim(f"Guided so far {progress_bar(done, len(all_steps))}"),
+            bold(f"Lesson {lesson_number} · {exercise.lesson_title} · {LANGUAGE_NAMES[language]}"),
+            dim(f"Guided steps {progress_bar(done, len(all_steps))} · {coverage(exercises)}"),
             "",
             bold(f"Step {exercise.number} of {len(in_lesson)}: {exercise.title}"),
         ]
     )
 
 
-def next_action(exercise: Exercise, language: str, panel: bool = False) -> str:
+def next_action(
+    exercise: Exercise,
+    language: str,
+    panel: bool = False,
+    done: bool = False,
+    status: str | None = None,
+) -> str:
     """What to do right now, in one line: which file to change, and that saving re-runs."""
+    if done:
+        move_on = 'click "Next step"' if panel else "press n, then Enter,"
+        if status in ("failing", "unavailable"):
+            return (
+                "Next: this step stays recorded as done, but its check isn't passing now."
+                f" Fix it and save, or {move_on} to move on."
+            )
+        return f"Next: {move_on} when you're ready to move on."
     files = exercise.files.get(language, {})
 
     def path(kind: str, otherwise: str) -> str:
@@ -706,6 +1048,7 @@ def describe(
     progress: Progress,
     exercises: list[Exercise],
     files_open: bool = False,
+    run: Run | None = None,
 ) -> str:
     lines = [header(exercise, language, progress, exercises), ""]
     if exercise.lesson_intro and not lesson_started(exercise, progress):
@@ -717,7 +1060,9 @@ def describe(
         lines.append(f"Tests  lessons/{exercise.lesson}/{files.get('tests', '')}")
         lines.append(f"Edit   lessons/{exercise.lesson}/{files.get('edit', '')}")
         lines.append("")
-    lines.append(bold(next_action(exercise, language)))
+    done = step_key(exercise, language) in progress.done
+    status = check_status(exercise, run) if run else None
+    lines.append(bold(next_action(exercise, language, done=done, status=status)))
     if files_open:
         lines.append(dim(FILES_OPEN))
     lines.append("")
@@ -736,12 +1081,25 @@ def describe(
 
 
 def step_notice(
-    exercise: Exercise, evaluation: Evaluation, seen_red: bool, panel: bool = False
+    exercise: Exercise,
+    evaluation: Evaluation,
+    seen_red: bool,
+    panel: bool = False,
+    done: bool = False,
 ) -> tuple[str, str]:
     """What the test results mean for this step, and how it reads: bad, good or quiet."""
+    passing = evaluation.passed and evaluation.enough
+    if done and exercise.kind != "read" and not passing:
+        return "bad", (
+            "You finished this step before, so it stays done, but its tests aren't passing now."
+        )
     if not evaluation.selected:
+        if exercise.kind == "tests-first":
+            return "quiet", (
+                f"No tests for this step yet: write at least {exercise.min_tests}, then save."
+            )
         action = 'click "Full test output"' if panel else "press o"
-        return "bad", f"No tests for this step ran. The code may not compile: {action} to see why."
+        return "bad", f"No tests for this step ran: {action} to see why."
     if not evaluation.enough:
         return "bad", (
             f"Found {len(evaluation.selected)} test(s) for this step;"
@@ -752,7 +1110,7 @@ def step_notice(
             "These pass, but I never saw them fail. Break the code on purpose,"
             " save, watch the tests go red, then fix it."
         )
-    if exercise.kind == "confirm" and evaluation.passed:
+    if exercise.kind == "confirm" and evaluation.passed and not done:
         action = 'click "Done with this step"' if panel else "press d"
         return "good", f"Tests pass. Work through the checklist, then {action}."
     if exercise.kind == "read" and not evaluation.passed:
@@ -760,34 +1118,44 @@ def step_notice(
     return "quiet", ""
 
 
-def report(exercise: Exercise, evaluation: Evaluation, seen_red: bool) -> str:
-    tone, notice = step_notice(exercise, evaluation, seen_red)
+def report(exercise: Exercise, evaluation: Evaluation, seen_red: bool, done: bool = False) -> str:
+    tone, notice = step_notice(exercise, evaluation, seen_red, done=done)
+    colour = {"bad": red, "good": green, "quiet": dim}[tone]
     if not evaluation.selected:
-        return red(notice)
+        return colour(notice)
     passing = sum(1 for r in evaluation.selected if r.passed)
     count = f"  {passing} of {len(evaluation.selected)} passing"
     lines = [green(count) if evaluation.passed else bold(count)]
     lines.extend(describe_result(r) for r in evaluation.selected)
     if notice:
-        lines.append({"bad": red, "good": green, "quiet": dim}[tone](f"  {notice}"))
+        lines.append(colour(f"  {notice}"))
     return "\n".join(lines)
 
 
-def finished(exercise: Exercise, next_step: Step | None) -> str:
-    lines = [green(bold(f"✓ Done: {exercise.title}"))]
+def error_report(error: RunnerError) -> str:
+    return red(f"{error.label} {error.message}") + "\nNothing was recorded. Press o for the output."
+
+
+def finished(exercise: Exercise, next_step: Step | None, status: str | None = None) -> str:
+    if status in ("failing", "unavailable"):
+        lines = [bold(f"Recorded as done earlier: {exercise.title} (not passing right now)")]
+    else:
+        lines = [green(bold(f"✓ Done: {exercise.title}"))]
     if exercise.learned:
         lines.append(f"  You practised: {exercise.learned}")
     if next_step:
         upcoming, language = next_step
-        lines.append(dim(f"  Next up: {upcoming.title} ({LANGUAGE_NAMES[language]})"))
+        where = f"{upcoming.lesson_title or upcoming.lesson}, {LANGUAGE_NAMES[language]}"
+        lines.append(dim(f"  Next up: {upcoming.title} ({where})"))
     return "\n".join(lines)
 
 
-def all_done_message() -> str:
+def all_done_message(exercises: list[Exercise]) -> str:
     return (
         green(bold("You've finished every guided step."))
-        + "\nThe later lessons aren't guided yet: continue with their READMEs and"
-        " ./scripts/check."
+        + f"\n{coverage(exercises)}. This records what you did, not mastery."
+        "\nCarry on with the later lessons' READMEs and ./scripts/check."
+        "\nTo revisit a step: ./scripts/guide back"
     )
 
 
@@ -801,22 +1169,39 @@ class Run:
     output: str
     evaluation: Evaluation | None = None
     seen_red: bool = False
+    error: RunnerError | None = None
+
+
+def check_status(exercise: Exercise, run: Run | None) -> str:
+    """How the step's tests stand now, whatever was finished before."""
+    if run is not None and run.error:
+        return "unavailable"
+    if run is None or run.evaluation is None:
+        return "testing"
+    if exercise.kind == "read":
+        return "reading"  # its failures are meant to be there
+    return "passing" if run.evaluation.passed and run.evaluation.enough else "failing"
 
 
 def check_step(exercise: Exercise, language: str, progress: Progress) -> Run:
     """Run the tests for a step, record what happened, and say what it means."""
-    results, output = run_tests(exercise.lesson, language)
-    evaluation = evaluate(exercise, results)
+    tests = run_tests(exercise.lesson, language)
     key = step_key(exercise, language)
+    seen_red = key in progress.seen_red
+    if tests.error:  # nothing is learned about the code, so nothing is recorded
+        text = error_report(tests.error)
+        return Run(False, text, tests.output, None, seen_red, tests.error)
+    evaluation = evaluate(exercise, tests.results)
     if counts_as_red(evaluation):
         progress.seen_red.add(key)
     seen_red = key in progress.seen_red
     complete = is_complete(exercise, evaluation, seen_red)
     if complete:
         progress.done.add(key)
+        progress.at = key  # stay on the finished step until the learner says next
     progress.save(PROGRESS_FILE)
-    text = report(exercise, evaluation, seen_red)
-    return Run(complete, text, output, evaluation, seen_red)
+    text = report(exercise, evaluation, seen_red, done=key in progress.done)
+    return Run(complete, text, tests.output, evaluation, seen_red)
 
 
 # The VS Code guide panel (extensions/guide-panel) shows what the guide is doing.
@@ -839,6 +1224,30 @@ def ancestor_pids(limit: int = 4) -> list[int]:
     return pids
 
 
+def journey(exercises: list[Exercise], progress: Progress, active: str | None = None) -> dict:
+    """The guided lessons and how far the learner is in each, in their languages."""
+    all_steps = steps(exercises, progress.languages)
+    lessons = []
+    for lesson in sorted({e.lesson for e in exercises}):
+        own = [s for s in all_steps if s[0].lesson == lesson]
+        first = next(e for e in exercises if e.lesson == lesson)
+        lessons.append(
+            {
+                "number": int(lesson[:2]),
+                "title": first.lesson_title,
+                "purpose": first.purpose or None,
+                "done": sum(1 for s in own if step_key(*s) in progress.done),
+                "total": len(own),
+                "active": lesson == active,
+            }
+        )
+    return {
+        "guided_lessons": len(lessons),
+        "total_lessons": lesson_count(ROOT),
+        "lessons": lessons,
+    }
+
+
 def panel_state(
     exercise: Exercise,
     language: str,
@@ -853,9 +1262,22 @@ def panel_state(
     lesson_dir = f"lessons/{exercise.lesson}"
     key = step_key(exercise, language)
     hints_shown = progress.hints.get(key, 0)
+    done = key in progress.done
+    status = check_status(exercise, run)
+    upcoming = neighbour(exercises, progress, (exercise, language), 1)
+    error = run.error if run else None
     results = None
-    if run is not None and run.evaluation is not None:
-        tone, notice = step_notice(exercise, run.evaluation, run.seen_red, panel=True)
+    if error:
+        results = {
+            "ran": False,
+            "passing": 0,
+            "failing": [],
+            "tests": [],
+            "notice": f"{error.label} {error.message} Nothing was recorded.",
+            "tone": "bad",
+        }
+    elif run is not None and run.evaluation is not None:
+        tone, notice = step_notice(exercise, run.evaluation, run.seen_red, panel=True, done=done)
         results = {
             "ran": bool(run.evaluation.selected),
             "passing": sum(1 for r in run.evaluation.selected if r.passed),
@@ -872,9 +1294,9 @@ def panel_state(
             "notice": notice,
             "tone": tone,
         }
-    return {
+    state = {
         "version": 1,
-        "status": "testing" if run is None else "ready",
+        "status": "testing" if status == "testing" else "ready",
         "pids": ancestor_pids(),
         "lesson": {
             "number": int(exercise.lesson[:2]),
@@ -887,6 +1309,7 @@ def panel_state(
             "total": len(all_steps),
         },
         "step": {
+            "key": key,
             "number": exercise.number,
             "of": len([e for e in exercises if e.lesson == exercise.lesson]),
             "title": exercise.title,
@@ -895,11 +1318,21 @@ def panel_state(
             if exercise.lesson_intro and not lesson_started(exercise, progress)
             else None,
             "task": exercise.task,
-            "next": next_action(exercise, language, panel=True),
+            "next": next_action(exercise, language, panel=True, done=done, status=status),
             "how_this_works": None if progress.done else PANEL_HOW_THIS_WORKS,
             "checklist": list(exercise.checklist),
             # A finished step stays on screen until the learner presses Next.
-            "done": key in progress.done,
+            "done": done,
+            "check_status": status,
+            "learned": exercise.learned or None,
+            "purpose": exercise.purpose or None,
+            "next_up": {
+                "title": upcoming[0].title,
+                "language": LANGUAGE_NAMES[upcoming[1]],
+                "lesson_title": upcoming[0].lesson_title,
+            }
+            if upcoming
+            else None,
             "first": neighbour(exercises, progress, (exercise, language), -1) is None,
         },
         "files": {
@@ -913,7 +1346,11 @@ def panel_state(
             "total": len(exercise.hints),
         },
         "results": results,
+        "journey": journey(exercises, progress, exercise.lesson),
     }
+    if error:
+        state["error"] = {"code": error.code, "stage": error.stage}
+    return state
 
 
 def publish(state: dict) -> None:
@@ -1127,7 +1564,11 @@ def watch(exercises: list[Exercise], progress: Progress, open_files: bool = True
         return watch_loop(exercises, progress, open_files)
     finally:
         finished_all = bool(progress.languages) and all_steps_done(exercises, progress)
-        publish(end or {"version": 1, "status": "all-done" if finished_all else "stopped"})
+        if end is None:
+            end = {"version": 1, "status": "all-done" if finished_all else "stopped"}
+            if finished_all:
+                end["journey"] = journey(exercises, progress)
+        publish(end)
 
 
 def panel_mode() -> bool:
@@ -1151,15 +1592,46 @@ def brief_screen(
 ) -> str:
     """The terminal's screen when the panel is showing the step."""
     lines = [header(exercise, language, progress, exercises), "", dim(PANEL_NOTE), ""]
-    if run is None or run.evaluation is None:
+    if run is not None and run.error:
+        lines.append(red(f"{run.error.label} {run.error.message}"))
+    elif run is None or run.evaluation is None:
         lines.append(dim("Running the tests..."))
     else:
         passing = sum(1 for r in run.evaluation.selected if r.passed)
         failing = len(run.evaluation.selected) - passing
         counts = [green(f"✓ {passing} passing")] if passing else []
         counts += [red(f"✗ {failing} failing")] if failing else []
-        lines.append("  ".join(counts) or red("No tests for this step ran: press o to see why."))
+        lines.append("  ".join(counts) or red("No tests for this step ran yet."))
     return "\n".join(lines)
+
+
+KEYS = (
+    "h hint · e edit · r README · o full output · d done · n next · b back · q quit  (then Enter)"
+)
+
+
+def show_checked(
+    exercise: Exercise,
+    language: str,
+    progress: Progress,
+    exercises: list[Exercise],
+    run: Run,
+    files_open: bool,
+) -> None:
+    """The screen and the panel once a step's tests have run, or it's been confirmed."""
+    clear_screen()
+    if panel_mode():
+        print(brief_screen(exercise, language, progress, exercises, run))
+    else:
+        print(describe(exercise, language, progress, exercises, files_open, run))
+        print(run.text)
+    publish(panel_state(exercise, language, progress, exercises, run, files_open))
+    if step_key(exercise, language) in progress.done:
+        upcoming = neighbour(exercises, progress, (exercise, language), 1)
+        print("\n" + finished(exercise, upcoming, check_status(exercise, run)))
+        wanted = "the next step" if upcoming else "the end of the guided steps"
+        print(bold(f"Press n, then Enter, for {wanted}."))
+    print("\n" + dim(f"Save a file to re-run · {KEYS}"))
 
 
 def watch_loop(exercises: list[Exercise], progress: Progress, open_files: bool) -> int:
@@ -1168,11 +1640,10 @@ def watch_loop(exercises: list[Exercise], progress: Progress, open_files: bool) 
     last = Run(False, "", "")
     opened: str | None = None
     files_open = False
-    keys = "h hint · e edit · r README · o full output · d done · n next · b back · q quit  (then Enter)"
     while True:
         step = current_step(exercises, progress)
         if step is None:
-            print(all_done_message())
+            print(all_done_message(exercises))
             return 0
         exercise, language = step
         latest = watched_files(exercise.lesson, language)
@@ -1196,24 +1667,10 @@ def watch_loop(exercises: list[Exercise], progress: Progress, open_files: bool) 
                 print(dim("Running the tests..."))
             publish(panel_state(exercise, language, progress, exercises, None, files_open))
             last = check_step(exercise, language, progress)
-            if last.complete:
-                # Stay on the finished step until the learner presses n.
-                progress.at = shown
-                progress.save(PROGRESS_FILE)
-            clear_screen()
-            if brief:
-                print(brief_screen(exercise, language, progress, exercises, last))
-            else:
-                print(describe(exercise, language, progress, exercises, files_open))
-                print(last.text)
-            publish(panel_state(exercise, language, progress, exercises, last, files_open))
-            if shown in progress.done:
-                upcoming = neighbour(exercises, progress, step, 1)
-                print("\n" + finished(exercise, upcoming))
-                print(bold("Press n, then Enter, for the next step."))
-            print("\n" + dim(f"Save a file to re-run · {keys}"))
+            show_checked(exercise, language, progress, exercises, last, files_open)
         key = read_key(0.5)
         if key == "q":
+            print("Your place is saved. Run ./scripts/guide to pick up here.")
             return 0
         if key == "h":
             show_hint(exercise, language, progress)
@@ -1227,10 +1684,14 @@ def watch_loop(exercises: list[Exercise], progress: Progress, open_files: bool) 
         elif key == "o":
             print(tail(last.output))
         elif key == "d":
-            # Pressing d is the learner moving on, so a confirmed step goes straight on.
-            if confirm(exercise, language, progress):
-                move(exercises, progress, 1)
-            shown = None
+            # The finished step stays up, so the learner reads it before pressing n.
+            run = confirm(exercise, language, progress, last)
+            if run is not None:
+                last = run
+                if run.complete:
+                    show_checked(exercise, language, progress, exercises, run, files_open)
+                else:
+                    publish(panel_state(exercise, language, progress, exercises, run, files_open))
         elif key in ("n", "b"):
             problem = move(exercises, progress, 1 if key == "n" else -1)
             if problem:
@@ -1251,21 +1712,30 @@ def show_hint(exercise: Exercise, language: str, progress: Progress) -> None:
     print(cyan(f"Hint {shown + 1} of {len(exercise.hints)}: {text}"))
 
 
-def confirm(exercise: Exercise, language: str, progress: Progress) -> bool:
-    """Mark a checklist or reading step done. Returns whether it was."""
+def confirm(
+    exercise: Exercise, language: str, progress: Progress, last: Run | None = None
+) -> Run | None:
+    """Mark a checklist or reading step done. Returns None for any other step.
+
+    The run's `complete` says whether it was marked; the step stays current.
+    """
     if exercise.kind not in ("confirm", "read"):
         print("This step finishes by itself when its tests pass.")
-        return False
+        return None
+    key = step_key(exercise, language)
     if exercise.kind == "confirm":
-        results, _ = run_tests(exercise.lesson, language)
-        if not evaluate(exercise, results).passed:
-            print(red("Get the tests passing first, then confirm."))
-            return False
-    progress.done.add(step_key(exercise, language))
+        run = check_step(exercise, language, progress)
+        if check_status(exercise, run) != "passing":
+            print(run.text if run.error else red("Get the tests passing first, then confirm."))
+            return run
+    else:
+        run = last or Run(False, "", "")
+    progress.done.add(key)
+    progress.at = key
     progress.save(PROGRESS_FILE)
-    upcoming = neighbour(load_exercises(ROOT), progress, (exercise, language), 1)
-    print(finished(exercise, upcoming))
-    return True
+    if exercise.kind == "confirm" and run.evaluation:
+        run = replace(run, text=report(exercise, run.evaluation, run.seen_red, done=True))
+    return replace(run, complete=True)
 
 
 def status(exercises: list[Exercise], progress: Progress) -> None:
@@ -1274,7 +1744,8 @@ def status(exercises: list[Exercise], progress: Progress) -> None:
         return
     all_steps = steps(exercises, progress.languages)
     done = sum(1 for s in all_steps if step_key(*s) in progress.done)
-    print(bold(f"Guided so far {progress_bar(done, len(all_steps))}"))
+    print(bold(f"Guided steps {progress_bar(done, len(all_steps))}"))
+    print(dim(coverage(exercises)))
     current = current_step(exercises, progress)
     heading = None
     for exercise, language in all_steps:
@@ -1290,32 +1761,72 @@ def status(exercises: list[Exercise], progress: Progress) -> None:
         else:
             mark = dim("·")
         print(f"  {mark} {exercise.title}")
+    print(dim("\n✓ means you finished it once; ./scripts/guide check shows how it stands now."))
+    if current:
+        print(dim("Resume with ./scripts/guide"))
+
+
+def file_problems(exercise: Exercise) -> list[str]:
+    """Paths in [files] that don't point at a file inside the lesson."""
+    lesson_dir = (ROOT / "lessons" / exercise.lesson).resolve()
+    if not exercise.files:
+        return ["no [files] listed"]
+    problems = []
+    for language, files in exercise.files.items():
+        if language not in LANGUAGES:
+            problems.append(f"unknown language {language!r} in [files]")
+            continue
+        for kind in ("edit", "tests"):
+            name = files.get(kind)
+            path = (lesson_dir / name).resolve() if name else None
+            if path is None or not path.is_relative_to(lesson_dir) or not path.is_file():
+                problems.append(f"[{language}] {kind} file is missing: {name!r}")
+    return problems
 
 
 def verify(exercises: list[Exercise], structure_only: bool) -> int:
     """For course authors: every exercise finds its tests, and (on solutions) passes."""
-    problems = []
-    cache: dict[tuple[str, str], list[TestResult]] = {}
+    paths = [f"{e.lesson}: {problem}" for e in exercises for problem in file_problems(e)]
+    problems = list(dict.fromkeys(paths))
+    cache: dict[tuple[str, str], RunReport] = {}
     for exercise in exercises:
         for language in LANGUAGES:
             if language not in exercise.files:
                 continue
-            if (exercise.lesson, language) not in cache:
-                cache[exercise.lesson, language] = run_tests(exercise.lesson, language)[0]
-            results = cache[exercise.lesson, language]
             where = f"{exercise.key} {exercise.title} [{language}]"
+            if (exercise.lesson, language) not in cache:
+                cache[exercise.lesson, language] = run_tests(exercise.lesson, language)
+            tests = cache[exercise.lesson, language]
+            if tests.error:
+                problems.append(f"{where}: {tests.error.label} {tests.error.message}")
+                continue
+            # On main, a step whose tests the learner writes has none yet.
+            if structure_only and exercise.learner_tests:
+                continue
             if exercise.tests != "all":
                 for phrase in exercise.tests:
-                    if not any(matches(r.name, phrase) for r in results):
+                    if not any(matches(r.name, phrase) for r in tests.results):
                         problems.append(f"{where}: no test matches {phrase!r}")
-            evaluation = evaluate(exercise, results)
-            if not structure_only and not (evaluation.passed and evaluation.enough):
+            evaluation = evaluate(exercise, tests.results)
+            if structure_only:
+                if not evaluation.selected:
+                    problems.append(f"{where}: selects no tests")
+            elif not (evaluation.passed and evaluation.enough):
                 count = len(evaluation.selected)
                 problems.append(f"{where}: tests don't pass, or too few ({count})")
     for problem in problems:
         print(red(problem))
     print(f"{len(exercises)} exercises checked, {len(problems)} problem(s)")
     return 1 if problems else 0
+
+
+def course_exercises() -> list[Exercise] | None:
+    """The course's exercises, or None after saying what's wrong with a guide.toml."""
+    try:
+        return load_exercises(ROOT)
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        setup_problem("lesson.config", "startup", [f"Can't load the guided lessons: {error}"])
+        return None
 
 
 def main(argv: list[str]) -> int:
@@ -1329,7 +1840,10 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 0
     if command == "verify":
-        return verify(load_exercises(ROOT), structure_only="--structure" in args)
+        exercises = course_exercises()
+        if exercises is None:
+            return 1
+        return verify(exercises, structure_only="--structure" in args)
     try:
         progress = Progress.load(PROGRESS_FILE)
     except ProgressLoadError as error:
@@ -1392,12 +1906,14 @@ def main(argv: list[str]) -> int:
             print(message)
         print("Now run ./scripts/guide")
         return 0
+    exercises = course_exercises()
+    if exercises is None:
+        return 1
     if command == "watch":
         try:
-            return watch(load_exercises(ROOT), progress, open_files)
+            return watch(exercises, progress, open_files)
         except KeyboardInterrupt:
             return 0
-    exercises = load_exercises(ROOT)
     if command == "status":
         status(exercises, progress)
         return 0
@@ -1413,15 +1929,20 @@ def main(argv: list[str]) -> int:
         return 0
     step = current_step(exercises, progress)
     if step is None:
-        print(all_done_message())
+        print(all_done_message(exercises))
         return 0
     exercise, language = step
     if command == "hint":
         show_hint(exercise, language, progress)
         return 0
     if command == "done":
-        if confirm(exercise, language, progress):
-            move(exercises, progress, 1)
+        run = confirm(exercise, language, progress)
+        if run is None:
+            return 0
+        if not run.complete:
+            return 1
+        print(finished(exercise, neighbour(exercises, progress, step, 1)))
+        print(bold("When you're ready: ./scripts/guide next"))
         return 0
     if command == "check":
         print(describe(exercise, language, progress, exercises))
@@ -1429,6 +1950,7 @@ def main(argv: list[str]) -> int:
         print(run.text)
         if run.complete:
             print("\n" + finished(exercise, neighbour(exercises, progress, step, 1)))
+            print(bold("When you're ready: ./scripts/guide next"))
         return 0 if run.complete else 1
 
     print(f"Unknown command: {command}\n")
