@@ -1,0 +1,6 @@
+participant,status,source_revision,checkpoint_version,browser,device,setup_preference,observed_setup_route,chosen_language,git_editor_familiarity,opening_minutes,opening_help,hint_used,coverage_explanation,new_test_validity,repair_reasoning,checkpoint_help,handoff_minutes,first_edit_reached,handoff_help,blocking_reason,evidence_notes,wants_to_continue
+P01,not_run,,printer-review-v1,,,,,,,,,,,,,,,,,,,
+P02,not_run,,printer-review-v1,,,,,,,,,,,,,,,,,,,
+P03,not_run,,printer-review-v1,,,,,,,,,,,,,,,,,,,
+P04,not_run,,printer-review-v1,,,,,,,,,,,,,,,,,,,
+P05,not_run,,printer-review-v1,,,,,,,,,,,,,,,,,,,
