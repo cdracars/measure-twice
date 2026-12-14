@@ -1,3 +1,13 @@
+---
+ontology: true
+type: reference
+domain: measure-twice
+status: active
+summary: Measure Twice course setup and learning workflow.
+tags: [course, learning]
+relatedTo: [docs/adr/0002-solutions-on-a-branch.md]
+---
+
 # Measure Twice
 
 *Measure twice, cut once: write the test, then the code.*
@@ -142,7 +152,9 @@ backup before a long break. Stopped codespaces still consume storage allowance.
 
 For a learning branch, run `git switch -c my-work` once before committing.
 Publish it to your own fork when GitHub prompts. Exercise tests run in CI on
-branches other than `main`; unfinished exercises will still fail intentionally.
+learner branches and forks; unfinished exercises will still fail intentionally.
+Explicit course-authoring refs use tooling and structure checks instead
+([ADR 0002](docs/adr/0002-solutions-on-a-branch.md)).
 
 ### A container on your own machine
 
